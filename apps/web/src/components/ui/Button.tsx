@@ -1,0 +1,79 @@
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { cn } from '@/lib/cn'
+
+export type VarianButton = 'utama' | 'sekunder' | 'outline' | 'halus' | 'bahaya'
+export type UkuranButton = 'sm' | 'md' | 'lg'
+
+const gayaDasar =
+  'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+
+const gayaVarian: Record<VarianButton, string> = {
+  utama: 'bg-brand-700 text-white hover:bg-brand-800 focus-visible:outline-brand-700',
+  sekunder: 'bg-brand-100 text-brand-900 hover:bg-brand-200 focus-visible:outline-brand-700',
+  outline:
+    'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-slate-500',
+  halus: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-slate-500',
+  bahaya: 'bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600',
+}
+
+const gayaUkuran: Record<UkuranButton, string> = {
+  sm: 'h-9 px-3 text-sm',
+  md: 'h-10 px-4 text-sm',
+  lg: 'h-12 px-5 text-base',
+}
+
+/** Kelas tombol untuk elemen non-`button` (mis. `Link` react-router). */
+export function kelasButton(
+  varian: VarianButton = 'utama',
+  ukuran: UkuranButton = 'md',
+  kelasTambahan?: string,
+): string {
+  return cn(gayaDasar, gayaVarian[varian], gayaUkuran[ukuran], kelasTambahan)
+}
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  varian?: VarianButton
+  ukuran?: UkuranButton
+  /** Menampilkan indikator memuat dan menonaktifkan interaksi. */
+  memuat?: boolean
+  ikonKiri?: ReactNode
+  ikonKanan?: ReactNode
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    varian = 'utama',
+    ukuran = 'md',
+    memuat = false,
+    ikonKiri,
+    ikonKanan,
+    className,
+    children,
+    disabled,
+    type = 'button',
+    ...props
+  },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      disabled={disabled || memuat}
+      aria-busy={memuat || undefined}
+      className={kelasButton(varian, ukuran, className)}
+      {...props}
+    >
+      {memuat ? (
+        <span
+          aria-hidden="true"
+          className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+        />
+      ) : (
+        ikonKiri
+      )}
+      {children}
+      {!memuat && ikonKanan}
+    </button>
+  )
+})

@@ -1,0 +1,117 @@
+use axum::extract::{Query, State};
+use axum::response::{IntoResponse, Response};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+
+use crate::auth::Pengguna as PenggunaAktif;
+use crate::dto::{EksporQuery, RentangQuery};
+use crate::error::AppResult;
+use crate::state::AppState;
+
+use super::ok;
+
+fn rentang(query: &RentangQuery) -> (chrono::NaiveDate, chrono::NaiveDate) {
+    let hari_ini = chrono::Utc::now().date_naive();
+    let dari = query.dari.unwrap_or_else(|| hari_ini - chrono::Duration::days(29));
+    let sampai = query.sampai.unwrap_or(hari_ini);
+    (dari, sampai)
+}
+
+/// GET /laporan/produksi
+pub async fn produksi(
+    State(state): State<AppState>,
+    _pengguna: PenggunaAktif,
+    Query(query): Query<RentangQuery>,
+) -> AppResult<Response> {
+    let (dari, sampai) = rentang(&query);
+    let data = crate::laporan::laporan_produksi(&state.pool, dari, sampai).await?;
+    Ok(ok(data))
+}
+
+/// GET /laporan/persediaan
+pub async fn persediaan(
+    State(state): State<AppState>,
+    _pengguna: PenggunaAktif,
+    Query(query): Query<RentangQuery>,
+) -> AppResult<Response> {
+    let (dari, sampai) = rentang(&query);
+    let data = crate::laporan::ringkasan_persediaan(&state.pool, dari, sampai).await?;
+    Ok(ok(data))
+}
+
+/// GET /laporan/penjualan
+pub async fn penjualan(
+    State(state): State<AppState>,
+    _pengguna: PenggunaAktif,
+    Query(query): Query<RentangQuery>,
+) -> AppResult<Response> {
+    let (dari, sampai) = rentang(&query);
+    let data = crate::laporan::laporan_penjualan(&state.pool, dari, sampai).await?;
+    Ok(ok(data))
+}
+
+/// GET /laporan/kelengkapan
+pub async fn kelengkapan(
+    State(state): State<AppState>,
+    _pengguna: PenggunaAktif,
+    Query(query): Query<RentangQuery>,
+) -> AppResult<Response> {
+    let (dari, sampai) = rentang(&query);
+    let data = crate::laporan::laporan_kelengkapan(&state.pool, dari, sampai).await?;
+    Ok(ok(data))
+}
+
+/// GET /laporan/export — unduh CSV.
+pub async fn export(
+    State(state): State<AppState>,
+    _pengguna: PenggunaAktif,
+    Query(query): Query<EksporQuery>,
+) -> AppResult<Response> {
+    let jenis = query
+        .jenis
+        .as_deref()
+        .map(|j| j.trim().to_lowercase())
+        .unwrap_or_else(|| "produksi".to_string());
+    let hari_ini = chrono::Utc::now().date_naive();
+    let dari = query.dari.unwrap_or_else(|| hari_ini - chrono::Duration::days(29));
+    let sampai = query.sampai.unwrap_or(hari_ini);
+
+    let tabel = crate::laporan::data_ekspor(&state.pool, &jenis, dari, sampai).await?;
+    let isi = ke_csv(&tabel);
+
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/csv; charset=utf-8"),
+    );
+    headers.insert(
+        header::CONTENT_DISPOSITION,
+        HeaderValue::from_str(&format!(
+            "attachment; filename=\"laporan-{jenis}-{dari}-{sampai}.csv\""
+        ))
+        .unwrap_or(HeaderValue::from_static("attachment")),
+    );
+
+    Ok((StatusCode::OK, headers, isi).into_response())
+}
+
+/// Susun tabel menjadi CSV dengan pemisah titik koma dan garis miring terbalik.
+fn ke_csv(tabel: &[Vec<String>]) -> String {
+    let mut isi = String::new();
+    for (index, baris) in tabel.iter().enumerate() {
+        if index > 0 {
+            isi.push('\n');
+        }
+        isi.push('\u{feff}');
+        isi.push_str(
+            &baris
+                .iter()
+                .map(|sel| {
+                    let bersih = sel.replace('"', "\"\"");
+                    format!("\"{bersih}\"")
+                })
+                .collect::<Vec<String>>()
+                .join(";"),
+        );
+    }
+    isi
+}

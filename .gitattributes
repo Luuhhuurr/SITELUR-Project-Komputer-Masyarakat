@@ -1,0 +1,11 @@
+# Normalisasi baris akhir: seluruh berkas disimpan dengan LF di repositori
+# agar skrip shell dan berkas konfigurasi tetap berjalan di Linux (CI) maupun
+# Windows (Git Bash).
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.ico binary

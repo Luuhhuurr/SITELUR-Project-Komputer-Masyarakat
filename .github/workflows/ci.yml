@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  backend:
+    name: Backend (Rust)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sitelur
+          POSTGRES_PASSWORD: sitelur
+          POSTGRES_DB: sitelur_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sitelur -d sitelur_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup component add rustfmt clippy
+          rustup default stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            apps/api/target
+          key: cargo-${{ hashFiles('apps/api/Cargo.lock') }}
+          restore-keys: cargo-
+
+      - name: Format
+        working-directory: apps/api
+        run: cargo fmt --check
+
+      - name: Clippy
+        working-directory: apps/api
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Uji
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgres://sitelur:sitelur@localhost:5432/sitelur_test
+        run: cargo test --all-targets
+
+      - name: Skenario acceptance AT-01..AT-12
+        env:
+          PENGGUNA_DB: sitelur
+          SANDERA_DB: sitelur
+        run: bash scripts/run_acceptance.sh
+
+      - name: Build
+        working-directory: apps/api
+        run: cargo build --release
+
+  frontend:
+    name: Frontend (React)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Pasang dependensi
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Pemeriksaan tipe
+        working-directory: apps/web
+        run: npm run lint
+
+      - name: Uji
+        working-directory: apps/web
+        run: npm test
+
+      - name: Build
+        working-directory: apps/web
+        run: npm run build
+
+  docker:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker compose build

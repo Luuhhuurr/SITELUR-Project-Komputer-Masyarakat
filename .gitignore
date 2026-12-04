@@ -1,0 +1,49 @@
+# Rust
+target/
+**/target/
+*.rs.bk
+*.pdb
+
+# Node
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Lingkungan
+.env
+.env.*
+!.env.example
+
+# Database
+*.sqlite
+*.sqlite3
+pgdata/
+postgres-data/
+
+# Log & OS
+*.log
+npm-debug.log
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# Test & coverage
+coverage/
+*.lcov
+/test-results/
+/playwright-report/
+/screenshots/
+*.tsbuildinfo
+
+# Rust: sqlx offline cache
+sqlx-data/
