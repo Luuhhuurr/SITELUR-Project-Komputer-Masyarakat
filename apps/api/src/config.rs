@@ -36,7 +36,10 @@ impl Config {
             argon2_memory_kib: opsional_u32("ARGON2_MEMORY_KIB", 19456)?,
             argon2_iterations: opsional_u32("ARGON2_ITERATIONS", 2)?,
             argon2_parallelism: opsional_u32("ARGON2_PARALLELISM", 1)?,
-            jalankan_migrasi: matches!(opsional("RUN_MIGRATIONS", "true").as_str(), "true" | "1" | "ya"),
+            jalankan_migrasi: matches!(
+                opsional("RUN_MIGRATIONS", "true").as_str(),
+                "true" | "1" | "ya"
+            ),
         })
     }
 

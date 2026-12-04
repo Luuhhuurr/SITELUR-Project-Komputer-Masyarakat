@@ -2,7 +2,7 @@ use axum::extract::{Path, State};
 use axum::response::Response;
 use axum::Json;
 
-use crate::auth::{self, Peran, Pengguna as PenggunaAktif};
+use crate::auth::{self, Pengguna as PenggunaAktif, Peran};
 use crate::dto::{BuatPenggunaRequest, Pengguna, ResetSandiRequest, UbahPenggunaRequest};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
@@ -74,7 +74,7 @@ pub async fn buat(
         ));
     }
 
-    let peran = Peran::dari_str(&req.peran.trim()).ok_or_else(|| {
+    let peran = Peran::dari_str(req.peran.trim()).ok_or_else(|| {
         AppError::validasi_field(
             "Data yang dikirim tidak valid.",
             "peran",
@@ -178,14 +178,7 @@ pub async fn ubah(
     }
 
     let mut tx = state.pool.begin().await?;
-    crate::repo::update_user(
-        &mut tx,
-        id,
-        nama.as_deref(),
-        peran,
-        req.aktif,
-    )
-    .await?;
+    crate::repo::update_user(&mut tx, id, nama.as_deref(), peran, req.aktif).await?;
     crate::repo::insert_audit(
         &mut tx,
         Some(pengguna.id),
@@ -251,5 +244,7 @@ pub async fn reset_sandi(
     .await?;
     tx.commit().await?;
 
-    Ok(ok(serde_json::json!({ "pesan": "Kata sandi berhasil diatur ulang." })))
+    Ok(ok(
+        serde_json::json!({ "pesan": "Kata sandi berhasil diatur ulang." }),
+    ))
 }

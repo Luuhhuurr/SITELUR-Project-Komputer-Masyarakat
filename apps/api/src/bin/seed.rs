@@ -44,7 +44,9 @@ impl Rng {
 async fn main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
         .init();
 
     let config = Config::dari_env()?;
@@ -53,8 +55,15 @@ async fn main() -> anyhow::Result<()> {
         .connect(&config.database_url)
         .await?;
 
-    let admin = pasti_pengguna(&pool, &config, "admin", "Administrator BUMDes", "admin", "admin123")
-        .await?;
+    let admin = pasti_pengguna(
+        &pool,
+        &config,
+        "admin",
+        "Administrator BUMDes",
+        "admin",
+        "admin123",
+    )
+    .await?;
     let petugas = pasti_pengguna(
         &pool,
         &config,
@@ -201,10 +210,15 @@ async fn seed_demo(pool: &PgPool, admin: i64, petugas: i64, pengurus: i64) -> an
         // Produksi harian (sekitar 6% hari tanpa pencatatan).
         if rng.bulat(0, 99) >= 6 {
             let butir = (populasi_aktif as f64 * rng.desimal(0.50, 0.64)).round() as i32;
-            let berat_total = Decimal::from_f64_retain((butir as f64 * rng.desimal(0.0585, 0.0645) * 100.0).round() / 100.0)
-                .unwrap_or(Decimal::ZERO);
-            let rusak = Decimal::from_f64_retain((berat_total.to_f64().unwrap_or(0.0) * rng.desimal(0.004, 0.028) * 100.0).round() / 100.0)
-                .unwrap_or(Decimal::ZERO);
+            let berat_total = Decimal::from_f64_retain(
+                (butir as f64 * rng.desimal(0.0585, 0.0645) * 100.0).round() / 100.0,
+            )
+            .unwrap_or(Decimal::ZERO);
+            let rusak = Decimal::from_f64_retain(
+                (berat_total.to_f64().unwrap_or(0.0) * rng.desimal(0.004, 0.028) * 100.0).round()
+                    / 100.0,
+            )
+            .unwrap_or(Decimal::ZERO);
             let catatan = if rng.bulat(0, 99) > 70 {
                 Some("Pengumpulan telur pagi dan sore digabung.".to_string())
             } else {
@@ -254,7 +268,11 @@ async fn seed_demo(pool: &PgPool, admin: i64, petugas: i64, pengurus: i64) -> an
             && pesanan_demo[indeks_pesanan].tanggal_realisasi <= tanggal
         {
             let pesanan = &pesanan_demo[indeks_pesanan];
-            let kode = format!("PSN-{}-{:03}", pesanan.tanggal.format("%Y%m%d"), indeks_pesanan + 1);
+            let kode = format!(
+                "PSN-{}-{:03}",
+                pesanan.tanggal.format("%Y%m%d"),
+                indeks_pesanan + 1
+            );
             let pesanan_id = repo::insert_pesanan(
                 &mut tx,
                 &kode,

@@ -3,9 +3,9 @@ use axum::response::Response;
 use axum::Json;
 use rust_decimal::Decimal;
 
-use crate::auth::{self, Peran, Pengguna as PenggunaAktif};
-use crate::dto::{RekonsiliasiRequest, RentangQuery, SaldoAwalRequest, TolakKoreksiRequest};
+use crate::auth::{self, Pengguna as PenggunaAktif, Peran};
 use crate::domain;
+use crate::dto::{RekonsiliasiRequest, RentangQuery, SaldoAwalRequest, TolakKoreksiRequest};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
@@ -15,10 +15,7 @@ const PETUGAS: &[Peran] = &[Peran::Petugas, Peran::Pengurus, Peran::Admin];
 const PENGURUS: &[Peran] = &[Peran::Pengurus, Peran::Admin];
 
 /// GET /persediaan/stok
-pub async fn stok(
-    State(state): State<AppState>,
-    _pengguna: PenggunaAktif,
-) -> AppResult<Response> {
+pub async fn stok(State(state): State<AppState>, _pengguna: PenggunaAktif) -> AppResult<Response> {
     let data = crate::laporan::ringkasan_stok(&state.pool).await?;
     Ok(ok(data))
 }
@@ -41,7 +38,11 @@ pub async fn saldo_awal(
 ) -> AppResult<Response> {
     auth::butuh_peran(&pengguna, PENGURUS)?;
 
-    let jumlah = domain::desimal_dari_f64(req.jumlah_kg, "jumlah_kg", "Jumlah stok harus berupa angka.")?;
+    let jumlah = domain::desimal_dari_f64(
+        req.jumlah_kg,
+        "jumlah_kg",
+        "Jumlah stok harus berupa angka.",
+    )?;
     if jumlah < Decimal::ZERO {
         return Err(AppError::validasi_field(
             "Data yang dikirim tidak valid.",
@@ -278,7 +279,9 @@ pub async fn ringkasan(
     Query(query): Query<RentangQuery>,
 ) -> AppResult<Response> {
     let hari_ini = chrono::Utc::now().date_naive();
-    let dari = query.dari.unwrap_or_else(|| hari_ini - chrono::Duration::days(29));
+    let dari = query
+        .dari
+        .unwrap_or_else(|| hari_ini - chrono::Duration::days(29));
     let sampai = query.sampai.unwrap_or(hari_ini);
     let data = crate::laporan::ringkasan_persediaan(&state.pool, dari, sampai).await?;
     Ok(ok(data))

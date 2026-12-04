@@ -1,6 +1,6 @@
 use axum::extract::{Query, State};
-use axum::response::{IntoResponse, Response};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
 
 use crate::auth::Pengguna as PenggunaAktif;
 use crate::dto::{EksporQuery, RentangQuery};
@@ -11,7 +11,9 @@ use super::ok;
 
 fn rentang(query: &RentangQuery) -> (chrono::NaiveDate, chrono::NaiveDate) {
     let hari_ini = chrono::Utc::now().date_naive();
-    let dari = query.dari.unwrap_or_else(|| hari_ini - chrono::Duration::days(29));
+    let dari = query
+        .dari
+        .unwrap_or_else(|| hari_ini - chrono::Duration::days(29));
     let sampai = query.sampai.unwrap_or(hari_ini);
     (dari, sampai)
 }
@@ -72,7 +74,9 @@ pub async fn export(
         .map(|j| j.trim().to_lowercase())
         .unwrap_or_else(|| "produksi".to_string());
     let hari_ini = chrono::Utc::now().date_naive();
-    let dari = query.dari.unwrap_or_else(|| hari_ini - chrono::Duration::days(29));
+    let dari = query
+        .dari
+        .unwrap_or_else(|| hari_ini - chrono::Duration::days(29));
     let sampai = query.sampai.unwrap_or(hari_ini);
 
     let tabel = crate::laporan::data_ekspor(&state.pool, &jenis, dari, sampai).await?;
