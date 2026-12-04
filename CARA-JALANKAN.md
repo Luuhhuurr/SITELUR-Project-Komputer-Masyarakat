@@ -82,6 +82,49 @@ Vite mem-proxy permintaan `/api` ke API, jadi tidak perlu mengatur CORS saat pen
 
 ---
 
+## Kalau aplikasi berhenti sendiri
+
+Aplikasi bisa mati mendadak tanpa error di log. Penyebabnya biasanya **prosesnya dijalankan dari sesi Claude Code**: saat sesi berakhir, proses latar ikut dibunuh. Ini bukan bug SITELUR.
+
+**Cek dulu mana yang mati:**
+
+```bash
+curl -s -o /dev/null -w "web %{http_code}\n" http://localhost:5174/
+curl -s http://localhost:8090/health
+```
+
+| Hasil | Arti | Yang harus dilakukan |
+|---|---|---|
+| web `000`, API `{"status":"ok"}` | Hanya frontend mati | Jalankan ulang dev server (satu perintah di bawah). |
+| web `000`, API `000` | Keduanya mati | Jalankan ulang backend dan frontend. |
+| API `{"status":"ok"}` tapi halaman kosong | Frontend hidup, proxy salah target | Pastikan `VITE_API_PROXY_TARGET` menunjuk porta API yang benar. |
+
+**Restart frontend:**
+
+```bash
+cd "b:/Latihan Golang,Rust/Project Komnas/SITELUR/apps/web"
+VITE_API_PROXY_TARGET=http://localhost:8090 npx vite --port 5174
+```
+
+**Restart backend** (terminal terpisah, `Ctrl+C` dulu bila masih ada instance lama):
+
+```bash
+cd "b:/Latihan Golang,Rust/Project Komnas/SITELUR/apps/api"
+PORT=8090 CORS_ORIGIN=http://localhost:5174 cargo run
+```
+
+**Agar tidak terulang**, jalankan dari terminal Anda sendiri (bukan lewat sesi Claude), atau pakai `docker compose up -d` yang jalan di background dan tidak terpengaruh sesi apa pun.
+
+**Membersihkan proses sisa.** API kadang masih hidup sebagai proses terpisah meski terminalnya sudah ditutup. Untuk melihat dan menghentikannya:
+
+```bash
+netstat -ano | grep ":8090"          # cari kolom PID terakhir
+tasklist //FI "IMAGENAME eq sitelur-api.exe"
+taskkill //PID <PID> //F
+```
+
+---
+
 ## Kalau ada yang gagal
 
 | Gejala | Penyebab & solusi |
