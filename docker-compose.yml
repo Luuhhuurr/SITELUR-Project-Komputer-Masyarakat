@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sitelur-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sitelur
+      POSTGRES_PASSWORD: sitelur
+      POSTGRES_DB: sitelur
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sitelur -d sitelur"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+    container_name: sitelur-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://sitelur:sitelur@db:5432/sitelur
+      PORT: "8080"
+      CORS_ORIGIN: http://localhost:5173,http://localhost:8081
+      JWT_SECRET: ${JWT_SECRET:-ganti-dengan-rahasia-acak-minimal-32-karakter-panjang}
+      RUST_LOG: sitelur_api=info,tower_http=info
+    ports:
+      - "8080:8080"
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        VITE_API_URL: /api/v1
+    container_name: sitelur-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8081:80"
+
+volumes:
+  pgdata:

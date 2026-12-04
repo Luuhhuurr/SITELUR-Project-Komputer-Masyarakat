@@ -1,0 +1,33 @@
+# Caddyfile — reverse proxy HTTPS untuk demo SITELUR.
+#
+# Caddy memperoleh sertifikat TLS otomatis (ACME) untuk nama domain yang
+# ditambahkan pada blok `sitelur` di bawah. Ganti `demo.sitelur.example`
+# dengan domain yang benar sebelum dipakai.
+
+{
+	email {$ACME_EMAIL:admin@sitelur.example}
+}
+
+demo.sitelur.example {
+	encode gzip zstd
+
+	# API
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	# Dokumentasi OpenAPI
+	handle /api-docs* {
+		reverse_proxy api:8080
+	}
+
+	# Aplikasi web (SPA) — seluruh jalur lain dilayani oleh nginx
+	handle {
+		reverse_proxy web:80
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
