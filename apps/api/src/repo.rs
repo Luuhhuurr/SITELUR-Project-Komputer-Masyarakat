@@ -1,10 +1,10 @@
 //! Lapisan akses data (SQLx, kueri runtime-checked).
 
-use chrono::{NaiveDate, DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use rust_decimal::prelude::*;
 use rust_decimal::Decimal;
-use sqlx::{Executor, PgPool, Postgres, QueryBuilder, Row, Transaction};
 use serde_json::Value;
+use sqlx::{Executor, PgPool, Postgres, QueryBuilder, Row, Transaction};
 
 use crate::dto::*;
 use crate::error::AppResult;
@@ -55,10 +55,12 @@ fn map_user(row: &sqlx::postgres::PgRow) -> UserDb {
 }
 
 pub async fn user_by_username(pool: &PgPool, username: &str) -> AppResult<Option<UserDb>> {
-    let row = sqlx::query(&format!("SELECT {KOLOM_USER} FROM users WHERE username = $1"))
-        .bind(username)
-        .fetch_optional(pool)
-        .await?;
+    let row = sqlx::query(&format!(
+        "SELECT {KOLOM_USER} FROM users WHERE username = $1"
+    ))
+    .bind(username)
+    .fetch_optional(pool)
+    .await?;
     Ok(row.as_ref().map(map_user))
 }
 
@@ -276,6 +278,9 @@ pub async fn produksi_by_id(pool: &PgPool, id: i64) -> AppResult<Option<Produksi
     Ok(row.as_ref().map(map_produksi))
 }
 
+// Parameter fungsi repo mengikuti kolom tabel satu-per-satu agar pemetaan SQL
+// tetap mudah diperiksa; service sudah memakai struct DTO sebagai antarmuka.
+#[allow(clippy::too_many_arguments)]
 pub async fn insert_produksi(
     tx: &mut Transaction<'_, Postgres>,
     tanggal: NaiveDate,
@@ -302,6 +307,7 @@ pub async fn insert_produksi(
     Ok(hasil.get::<i64, _>("id"))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn update_produksi(
     tx: &mut Transaction<'_, Postgres>,
     id: i64,
@@ -338,15 +344,15 @@ pub async fn saldo_stok<'e, E>(executor: E) -> AppResult<Decimal>
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let saldo: Option<Decimal> = sqlx::query_scalar(
-        "SELECT saldo_setelah FROM stok_ledger ORDER BY id DESC LIMIT 1",
-    )
-    .fetch_optional(executor)
-    .await?;
+    let saldo: Option<Decimal> =
+        sqlx::query_scalar("SELECT saldo_setelah FROM stok_ledger ORDER BY id DESC LIMIT 1")
+            .fetch_optional(executor)
+            .await?;
     Ok(saldo.unwrap_or(Decimal::ZERO))
 }
 
 /// Tambahkan baris ledger baru dan kembalikan saldo setelahnya.
+#[allow(clippy::too_many_arguments)]
 pub async fn insert_ledger(
     tx: &mut Transaction<'_, Postgres>,
     tanggal: NaiveDate,
@@ -556,8 +562,7 @@ pub async fn daftar_pesanan(
     dari: Option<NaiveDate>,
     sampai: Option<NaiveDate>,
 ) -> AppResult<(Vec<Pesanan>, i64)> {
-    let mut hitung =
-        QueryBuilder::<Postgres>::new("SELECT COUNT(*) FROM pesanan WHERE TRUE");
+    let mut hitung = QueryBuilder::<Postgres>::new("SELECT COUNT(*) FROM pesanan WHERE TRUE");
     if let Some(s) = status {
         hitung.push(" AND status::text = ").push_bind(s.to_string());
     }
@@ -641,12 +646,13 @@ pub async fn pesanan_by_id(pool: &PgPool, id: i64) -> AppResult<Option<Pesanan>>
     .await?;
     let mut hasil = row.as_ref().map(map_pesanan);
     if let Some(p) = hasil.as_mut() {
-        let mut slice = std::slice::from_mut(p);
-        lampirkan_realisasi(pool, &mut slice).await?;
+        let slice = std::slice::from_mut(p);
+        lampirkan_realisasi(pool, slice).await?;
     }
     Ok(hasil)
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn insert_pesanan(
     tx: &mut Transaction<'_, Postgres>,
     kode: &str,
@@ -712,11 +718,13 @@ pub async fn set_status_pesanan(
     id: i64,
     status: &str,
 ) -> AppResult<()> {
-    sqlx::query("UPDATE pesanan SET status = $2::status_pesanan, diperbarui_pada = now() WHERE id = $1")
-        .bind(id)
-        .bind(status)
-        .execute(&mut **tx)
-        .await?;
+    sqlx::query(
+        "UPDATE pesanan SET status = $2::status_pesanan, diperbarui_pada = now() WHERE id = $1",
+    )
+    .bind(id)
+    .bind(status)
+    .execute(&mut **tx)
+    .await?;
     Ok(())
 }
 
@@ -843,6 +851,7 @@ pub async fn penjualan_by_id(pool: &PgPool, id: i64) -> AppResult<Option<Penjual
 // Audit
 // ---------------------------------------------------------------------------
 
+#[allow(clippy::too_many_arguments)]
 pub async fn insert_audit(
     tx: &mut Transaction<'_, Postgres>,
     pengguna_id: Option<i64>,
@@ -930,11 +939,10 @@ pub async fn daftar_audit(
 // ---------------------------------------------------------------------------
 
 pub async fn daftar_alasan_koreksi(pool: &PgPool) -> AppResult<Vec<AlasanKoreksi>> {
-    let rows = sqlx::query(
-        "SELECT kode, label FROM referensi_alasan_koreksi WHERE aktif ORDER BY id ASC",
-    )
-    .fetch_all(pool)
-    .await?;
+    let rows =
+        sqlx::query("SELECT kode, label FROM referensi_alasan_koreksi WHERE aktif ORDER BY id ASC")
+            .fetch_all(pool)
+            .await?;
     Ok(rows
         .iter()
         .map(|r| AlasanKoreksi {

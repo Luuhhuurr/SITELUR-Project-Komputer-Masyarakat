@@ -3,7 +3,9 @@ use argon2::{Algorithm, Argon2, Params, Version};
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use chrono::{Duration, Utc};
-use jsonwebtoken::{decode, encode, Algorithm as JwtAlgorithm, DecodingKey, EncodingKey, Header, Validation};
+use jsonwebtoken::{
+    decode, encode, Algorithm as JwtAlgorithm, DecodingKey, EncodingKey, Header, Validation,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use uuid::Uuid;
@@ -68,12 +70,13 @@ pub fn argon2_params(config: &Config) -> AppResult<Params> {
         config.argon2_parallelism,
         Some(32),
     )
-    .map_err(|e| AppError::internal(e))
+    .map_err(AppError::internal)
 }
 
 /// Hash kata sandi dengan Argon2id dan salt acak.
 pub fn hash_kata_sandi(kata_sandi: &str, config: &Config) -> AppResult<String> {
-    let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, argon2_params(config)?);    let salt = SaltString::generate(&mut argon2::password_hash::rand_core::OsRng);
+    let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, argon2_params(config)?);
+    let salt = SaltString::generate(&mut argon2::password_hash::rand_core::OsRng);
     let hash = argon2
         .hash_password(kata_sandi.as_bytes(), &salt)
         .map_err(AppError::from)?;
@@ -90,7 +93,9 @@ pub fn verifikasi_kata_sandi(hash: &str, kata_sandi: &str) -> bool {
         Some(p) => Argon2::new(Algorithm::Argon2id, Version::V0x13, p),
         None => Argon2::default(),
     };
-    argon2.verify_password(kata_sandi.as_bytes(), &parsed).is_ok()
+    argon2
+        .verify_password(kata_sandi.as_bytes(), &parsed)
+        .is_ok()
 }
 
 /// Terbitkan token JWT untuk pengguna.
@@ -141,7 +146,10 @@ pub fn butuh_peran(pengguna: &Pengguna, diperbolehkan: &[Peran]) -> AppResult<()
 impl FromRequestParts<AppState> for Pengguna {
     type Rejection = AppError;
 
-    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
         let header = parts
             .headers
             .get(axum::http::header::AUTHORIZATION)

@@ -1,6 +1,7 @@
 //! Perakitan router REST API.
 
-use axum::http::{header, HeaderValue, Method};use axum::routing::{delete, get, patch, post, put};
+use axum::http::{header, HeaderValue, Method};
+use axum::routing::{delete, get, patch, post, put};
 use axum::Router;
 use tower_http::compression::CompressionLayer;
 use tower_http::cors::CorsLayer;
@@ -38,12 +39,18 @@ pub fn router(state: AppState) -> Router {
         // --- Persediaan ---
         .route("/persediaan/stok", get(handler::persediaan::stok))
         .route("/persediaan/ledger", get(handler::persediaan::ledger))
-        .route("/persediaan/saldo-awal", post(handler::persediaan::saldo_awal))
+        .route(
+            "/persediaan/saldo-awal",
+            post(handler::persediaan::saldo_awal),
+        )
         .route(
             "/persediaan/rekonsiliasi",
             post(handler::persediaan::rekonsiliasi),
         )
-        .route("/persediaan/koreksi", get(handler::persediaan::list_koreksi))
+        .route(
+            "/persediaan/koreksi",
+            get(handler::persediaan::list_koreksi),
+        )
         .route(
             "/persediaan/koreksi/{id}/setujui",
             post(handler::persediaan::setujui),

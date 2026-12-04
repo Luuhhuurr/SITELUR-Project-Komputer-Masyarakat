@@ -3,9 +3,9 @@ use axum::response::Response;
 use axum::Json;
 use rust_decimal::Decimal;
 
-use crate::auth::{self, Peran, Pengguna as PenggunaAktif};
-use crate::dto::{CatatProduksiRequest, ProduksiQuery};
+use crate::auth::{self, Pengguna as PenggunaAktif, Peran};
 use crate::domain;
+use crate::dto::{CatatProduksiRequest, ProduksiQuery};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
@@ -25,14 +25,9 @@ pub async fn list(
         per_halaman: query.per_halaman,
     }
     .ambil();
-    let (data, total) = crate::repo::daftar_produksi(
-        &state.pool,
-        halaman,
-        per_halaman,
-        query.dari,
-        query.sampai,
-    )
-    .await?;
+    let (data, total) =
+        crate::repo::daftar_produksi(&state.pool, halaman, per_halaman, query.dari, query.sampai)
+            .await?;
     Ok(daftar(data, total, halaman, per_halaman))
 }
 
@@ -72,7 +67,9 @@ pub async fn buat(
         "Berat total harus berupa angka.",
     )?;
     let berat_rusak = match req.berat_rusak_kg {
-        Some(v) => domain::desimal_dari_f64(v, "berat_rusak_kg", "Berat rusak harus berupa angka.")?,
+        Some(v) => {
+            domain::desimal_dari_f64(v, "berat_rusak_kg", "Berat rusak harus berupa angka.")?
+        }
         None => Decimal::ZERO,
     };
     let layak = domain::berat_layak_jual(berat_total, berat_rusak)?;
@@ -156,7 +153,9 @@ pub async fn ubah(
         "Berat total harus berupa angka.",
     )?;
     let berat_rusak = match req.berat_rusak_kg {
-        Some(v) => domain::desimal_dari_f64(v, "berat_rusak_kg", "Berat rusak harus berupa angka.")?,
+        Some(v) => {
+            domain::desimal_dari_f64(v, "berat_rusak_kg", "Berat rusak harus berupa angka.")?
+        }
         None => Decimal::ZERO,
     };
     let layak = domain::berat_layak_jual(berat_total, berat_rusak)?;
@@ -287,5 +286,7 @@ pub async fn hapus(
 
     tx.commit().await?;
 
-    Ok(ok(serde_json::json!({ "pesan": "Data produksi berhasil dibatalkan." })))
+    Ok(ok(
+        serde_json::json!({ "pesan": "Data produksi berhasil dibatalkan." }),
+    ))
 }

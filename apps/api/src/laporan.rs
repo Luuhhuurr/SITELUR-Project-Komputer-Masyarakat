@@ -66,11 +66,10 @@ pub async fn ringkasan_dashboard(pool: &sqlx::PgPool) -> AppResult<RingkasanDash
     .fetch_one(pool)
     .await?;
 
-    let pesanan_menunggu: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM pesanan WHERE status = 'menunggu'",
-    )
-    .fetch_one(pool)
-    .await?;
+    let pesanan_menunggu: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM pesanan WHERE status = 'menunggu'")
+            .fetch_one(pool)
+            .await?;
 
     let koreksi_menunggu: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM koreksi WHERE status = 'usulan'")
@@ -326,13 +325,12 @@ pub async fn laporan_kelengkapan(
     .fetch_one(pool)
     .await?;
 
-    let tercatat: Vec<NaiveDate> = sqlx::query_scalar(
-        "SELECT DISTINCT tanggal FROM produksi WHERE tanggal BETWEEN $1 AND $2",
-    )
-    .bind(dari)
-    .bind(sampai)
-    .fetch_all(pool)
-    .await?;
+    let tercatat: Vec<NaiveDate> =
+        sqlx::query_scalar("SELECT DISTINCT tanggal FROM produksi WHERE tanggal BETWEEN $1 AND $2")
+            .bind(dari)
+            .bind(sampai)
+            .fetch_all(pool)
+            .await?;
 
     let total_hari = (sampai - dari).num_days() + 1;
     let mut hari_kosong: Vec<NaiveDate> = Vec::new();
@@ -459,7 +457,9 @@ pub async fn data_ekspor(
                 let pesanan_id: Option<i64> = r.get("pesanan_id");
                 baris.push(vec![
                     r.get::<NaiveDate, _>("tanggal").to_string(),
-                    pesanan_id.map(|i| i.to_string()).unwrap_or_else(|| "-".into()),
+                    pesanan_id
+                        .map(|i| i.to_string())
+                        .unwrap_or_else(|| "-".into()),
                     n(r.get("berat_diserahkan_kg")).to_string(),
                     n(r.get("harga_per_kg")).to_string(),
                     n(r.get("total")).to_string(),

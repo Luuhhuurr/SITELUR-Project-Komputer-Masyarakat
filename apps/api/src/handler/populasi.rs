@@ -2,19 +2,16 @@ use axum::extract::State;
 use axum::response::Response;
 use axum::Json;
 
-use crate::auth::{self, Peran, Pengguna as PenggunaAktif};
-use crate::dto::CatatPopulasiRequest;
+use crate::auth::{self, Pengguna as PenggunaAktif, Peran};
 use crate::domain;
+use crate::dto::CatatPopulasiRequest;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
 use super::{dibuat, ok, teks_bersih, AlamatIp};
 
 /// GET /populasi
-pub async fn list(
-    State(state): State<AppState>,
-    _pengguna: PenggunaAktif,
-) -> AppResult<Response> {
+pub async fn list(State(state): State<AppState>, _pengguna: PenggunaAktif) -> AppResult<Response> {
     let data = crate::repo::daftar_populasi(&state.pool).await?;
     Ok(ok(data))
 }
@@ -26,10 +23,7 @@ pub async fn buat(
     pengguna: PenggunaAktif,
     Json(req): Json<CatatPopulasiRequest>,
 ) -> AppResult<Response> {
-    auth::butuh_peran(
-        &pengguna,
-        &[Peran::Petugas, Peran::Pengurus, Peran::Admin],
-    )?;
+    auth::butuh_peran(&pengguna, &[Peran::Petugas, Peran::Pengurus, Peran::Admin])?;
     domain::validasi_populasi(req.jumlah_ayam)?;
 
     let catatan = teks_bersih(req.catatan);

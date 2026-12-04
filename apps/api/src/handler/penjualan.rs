@@ -3,11 +3,11 @@ use axum::response::Response;
 use axum::Json;
 use rust_decimal::Decimal;
 
-use crate::auth::{self, Peran, Pengguna as PenggunaAktif};
+use crate::auth::{self, Pengguna as PenggunaAktif, Peran};
+use crate::domain;
 use crate::dto::{
     BuatPesananRequest, PenjualanQuery, PesananQuery, RealisasiRequest, UbahPesananRequest,
 };
-use crate::domain;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
@@ -369,14 +369,9 @@ pub async fn list_penjualan(
         per_halaman: query.per_halaman,
     }
     .ambil();
-    let (data, total) = crate::repo::daftar_penjualan(
-        &state.pool,
-        halaman,
-        per_halaman,
-        query.dari,
-        query.sampai,
-    )
-    .await?;
+    let (data, total) =
+        crate::repo::daftar_penjualan(&state.pool, halaman, per_halaman, query.dari, query.sampai)
+            .await?;
     Ok(daftar(data, total, halaman, per_halaman))
 }
 
@@ -387,7 +382,9 @@ pub async fn omzet(
     Query(query): Query<PenjualanQuery>,
 ) -> AppResult<Response> {
     let hari_ini = chrono::Utc::now().date_naive();
-    let dari = query.dari.unwrap_or_else(|| hari_ini - chrono::Duration::days(29));
+    let dari = query
+        .dari
+        .unwrap_or_else(|| hari_ini - chrono::Duration::days(29));
     let sampai = query.sampai.unwrap_or(hari_ini);
     let data = crate::laporan::laporan_omzet(&state.pool, dari, sampai).await?;
     Ok(ok(data))

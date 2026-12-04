@@ -24,11 +24,19 @@ impl AppError {
             status: StatusCode::UNPROCESSABLE_ENTITY,
             kode: "VALIDASI_GAGAL",
             pesan: pesan.into(),
-            detail: if detail.is_empty() { None } else { Some(detail) },
+            detail: if detail.is_empty() {
+                None
+            } else {
+                Some(detail)
+            },
         }
     }
 
-    pub fn validasi_field(pesan: impl Into<String>, field: &str, pesan_field: impl Into<String>) -> Self {
+    pub fn validasi_field(
+        pesan: impl Into<String>,
+        field: &str,
+        pesan_field: impl Into<String>,
+    ) -> Self {
         let mut detail = BTreeMap::new();
         detail.insert(field.to_string(), vec![pesan_field.into()]);
         Self::validasi(pesan, detail)
@@ -104,7 +112,10 @@ impl IntoResponse for AppError {
             pesan: self.pesan,
             detail: self.detail,
         };
-        (self.status, Json(json!({ "kode": tubuh.kode, "pesan": tubuh.pesan, "detail": tubuh.detail })))
+        (
+            self.status,
+            Json(json!({ "kode": tubuh.kode, "pesan": tubuh.pesan, "detail": tubuh.detail })),
+        )
             .into_response()
     }
 }

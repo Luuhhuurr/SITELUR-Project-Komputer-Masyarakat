@@ -1,7 +1,7 @@
 use axum::extract::{Query, State};
 use axum::response::Response;
 
-use crate::auth::{self, Peran, Pengguna as PenggunaAktif};
+use crate::auth::{self, Pengguna as PenggunaAktif, Peran};
 use crate::dto::AuditQuery;
 use crate::error::AppResult;
 use crate::state::AppState;

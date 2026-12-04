@@ -6,10 +6,10 @@ pub mod dashboard;
 pub mod health;
 pub mod laporan;
 pub mod pengguna;
+pub mod penjualan;
+pub mod persediaan;
 pub mod populasi;
 pub mod produksi;
-pub mod persediaan;
-pub mod penjualan;
 pub mod referensi;
 
 use axum::extract::FromRequestParts;
@@ -84,7 +84,10 @@ pub struct AlamatIp(pub Option<String>);
 impl FromRequestParts<AppState> for AlamatIp {
     type Rejection = AppError;
 
-    async fn from_request_parts(parts: &mut Parts, _state: &AppState) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(
+        parts: &mut Parts,
+        _state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
         Ok(AlamatIp(alamat_ip(&parts.headers)))
     }
 }

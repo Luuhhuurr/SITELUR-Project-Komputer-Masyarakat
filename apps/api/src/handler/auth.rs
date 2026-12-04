@@ -140,5 +140,7 @@ pub async fn ubah_sandi(
     .await?;
     tx.commit().await?;
 
-    Ok(ok(serde_json::json!({ "pesan": "Kata sandi berhasil diperbarui." })))
+    Ok(ok(
+        serde_json::json!({ "pesan": "Kata sandi berhasil diperbarui." }),
+    ))
 }
