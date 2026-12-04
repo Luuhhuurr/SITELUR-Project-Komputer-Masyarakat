@@ -17,6 +17,10 @@ docker compose up --build
 
 Tunggu sampai muncul log "SITELUR API berjalan di ...".
 
+Compose menjalankan `seed` lebih dulu (migrasi skema + isi akun demo dan data
+operasional), lalu menyalakan `api`, lalu `web`. Jadi tidak perlu menjalankan
+seed manual — cukup tunggu sampai halaman terbuka.
+
 Buka di browser:
 
 | Halaman | Alamat |
@@ -41,7 +45,7 @@ Gunakan akun `pengurus` agar semua halaman (termasuk Pengguna dan Jejak Audit) b
 
 ## Cara manual (kalau Docker tidak bisa dipakai)
 
-Butuh Rust 1.80+, Node.js 20+, dan PostgreSQL 16.
+Butuh Rust 1.89+, Node.js 20+, dan PostgreSQL 16.
 
 **Terminal 1 — backend**
 

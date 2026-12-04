@@ -66,7 +66,10 @@ jobs:
         env:
           PENGGUNA_DB: sitelur
           SANDERA_DB: sitelur
-        run: bash scripts/run_acceptance.sh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client
+          bash scripts/run_acceptance.sh
 
       - name: Build
         working-directory: apps/api
@@ -109,3 +112,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker compose build
+      - name: Uji image (migrasi + seed + API + web)
+        env:
+          JWT_SECRET: jwt-secret-untuk-pipeline-ci-minimal-32-karakter
+        run: |
+          docker compose up -d db web
+          for i in $(seq 1 45); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/health)" = "200" ]; then
+              echo "Health check API lulus"; break
+            fi
+            sleep 2
+          done
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/health)" != "200" ]; then
+            echo "API tidak merespons pada /health"; docker compose logs; exit 1
+          fi
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8081/)" != "200" ]; then
+            echo "Web tidak merespons"; docker compose logs; exit 1
+          fi
+          docker compose logs seed

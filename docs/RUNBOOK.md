@@ -13,9 +13,13 @@ teknis yang mendalam.
 ```bash
 cd /opt/sitelur
 docker compose up -d
-docker compose ps          # pastikan db healthy, api & web Up
+docker compose ps          # pastikan db healthy, seed Exited(0), api & web Up
 docker compose logs -f api # lihat log API
 ```
+
+Layanan berjalan berurutan: `seed` (migrasi + isi data demo, lalu keluar dengan
+kode 0), `api` (menunggu seed selesai), lalu `web` (menunggu API sehat). Status
+`seed: Exited (0)` adalah normal, bukan kegagalan.
 
 Perintah yang sering dipakai:
 
