@@ -17,7 +17,7 @@ cd "$AKAR"
 if [ -d "/c/Users/M S I/.cargo/bin" ]; then
   export PATH="/c/Users/M S I/.cargo/bin:/c/msys64/ucrt64/bin:$PATH"
 fi
-export JWT_SECRET="${JWT_SECRET:-sitelur-dev-secret-minimal-32-karakter-panjang-sekarang}"
+export JWT_SECRET="${JWT_SECRET:-$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-48)}"
 export PORT="${PORT:-8081}"
 export CORS_ORIGIN="${CORS_ORIGIN:-http://localhost:5173}"
 export RUN_MIGRATIONS=false
