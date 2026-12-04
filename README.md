@@ -106,9 +106,9 @@ disyaratkan dan **hanya untuk keperluan demonstrasi**.
 
 | Peran | Username | Kata sandi | Hak akses |
 |---|---|---|---|
-| Petugas | `petugas` | `petugas123` | Catat produksi, populasi, penjualan, usulan koreksi |
-| Pengurus | `pengurus` | `pengurus123` | Semua hak petugas + setujui/tolak koreksi, lihat laporan & audit |
-| Admin | `admin` | `admin123` | Semua hak pengurus + kelola pengguna |
+| Petugas | `petugas` | `petugas123` | Catat produksi, populasi, pesanan, realisasi penjualan, mengusulkan koreksi stok |
+| Pengurus | `pengurus` | `pengurus123` | Semua hak petugas + setujui/tolak koreksi, saldo awal, batalkan pesanan, koreksi produksi, kelola pengguna, lihat jejak audit |
+| Admin | `admin` | `admin123` | Sama dengan pengurus; disiapkan sebagai akun operator teknis (seed, migrasi, backup, troubleshooting) |
 
 ---
 
