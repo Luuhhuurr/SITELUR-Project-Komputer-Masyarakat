@@ -1,5 +1,7 @@
 # SITELUR
 
+[![CI](https://github.com/Luuhhuurr/SITELUR-Project-Komputer-Masyarakat/actions/workflows/ci.yml/badge.svg)](https://github.com/Luuhhuurr/SITELUR-Project-Komputer-Masyarakat/actions/workflows/ci.yml)
+
 **Si**stem **In**formasi **Telur** — sistem informasi pengelolaan produksi, persediaan,
 dan penjualan telur untuk BUMDes Guyub Rukun, Desa Telgawah, Kabupaten Kendal.
 
@@ -13,7 +15,7 @@ basis data, pengujian otomatis, dan pipeline CI.
 
 | Aspek | Pilihan |
 |---|---|
-| Backend | Rust 1.80+ · Axum 0.8 · Tokio · SQLx 0.8 · PostgreSQL 16 |
+| Backend | Rust 1.89+ · Axum 0.8 · Tokio · SQLx 0.8 · PostgreSQL 16 |
 | Frontend | React 19 · TypeScript 5 · Vite 7 · Tailwind CSS v4 · TanStack Query/Table |
 | Autentikasi | Argon2id + JWT (HS256) · RBAC tiga peran |
 | Dokumentasi | Kontrak API terpusat di [`shared/CONTRACT.md`](shared/CONTRACT.md) |
@@ -47,9 +49,14 @@ docker compose up --build
 | Health check | http://localhost:8080/health |
 | PostgreSQL | `localhost:5432` (`sitelur` / `sitelur` / db `sitelur`) |
 
+Compose menjalankan tiga layanan secara berurutan: `seed` (migrasi skema + mengisi
+akun demo dan data operasional), lalu `api` yang menunggu `seed` selesai, lalu `web`
+yang menunggu `api` lolos health check. Seed bersifat idempoten, jadi `docker compose
+up` berulang kali tidak menggandakan data.
+
 ### Cara lokal (backend & frontend terpisah)
 
-**Prasyarat:** Rust 1.80+, Node.js 20+, PostgreSQL 16 (atau `docker compose up -d db`).
+**Prasyarat:** Rust 1.89+, Node.js 20+, PostgreSQL 16 (atau `docker compose up -d db`).
 
 ```bash
 # 1. Database

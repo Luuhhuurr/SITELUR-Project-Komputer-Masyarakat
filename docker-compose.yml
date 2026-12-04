@@ -17,14 +17,32 @@ services:
       timeout: 5s
       retries: 10
 
+  seed:
+    build:
+      context: ./apps/api
+    image: sitelur-api:latest
+    container_name: sitelur-seed
+    command: ["sh", "-c", "sitelur-migrate && sitelur-seed"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://sitelur:sitelur@db:5432/sitelur
+      JWT_SECRET: ${JWT_SECRET:-ganti-dengan-rahasia-acak-minimal-32-karakter-panjang}
+      RUST_LOG: info
+    restart: "no"
+
   api:
     build:
       context: ./apps/api
+    image: sitelur-api:latest
     container_name: sitelur-api
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
+      seed:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgres://sitelur:sitelur@db:5432/sitelur
       PORT: "8080"
@@ -33,6 +51,12 @@ services:
       RUST_LOG: sitelur_api=info,tower_http=info
     ports:
       - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
   web:
     build:
@@ -42,7 +66,8 @@ services:
     container_name: sitelur-web
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
       - "8081:80"
 

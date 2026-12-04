@@ -1,5 +1,5 @@
 # ---------- Build ----------
-FROM rust:1.85-bookworm AS builder
+FROM rust:1.90-bookworm AS builder
 WORKDIR /app
 
 RUN apt-get update \
@@ -10,7 +10,7 @@ COPY Cargo.toml Cargo.lock* ./
 COPY migrations ./migrations
 COPY src ./src
 
-RUN cargo build --release --bin sitelur-api
+RUN cargo build --release --bin sitelur-api --bin seed --bin migrate
 
 # ---------- Runtime ----------
 FROM debian:bookworm-slim
@@ -20,12 +20,14 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/target/release/sitelur-api /usr/local/bin/sitelur-api
+COPY --from=builder /app/target/release/seed /usr/local/bin/sitelur-seed
+COPY --from=builder /app/target/release/migrate /usr/local/bin/sitelur-migrate
 COPY --from=builder /app/migrations ./migrations
 
 ENV RUST_LOG=sitelur_api=info,tower_http=info
 EXPOSE 8080
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
-    CMD curl -fsS http://localhost:8080/api/v1/health || exit 1
+    CMD curl -fsS http://localhost:8080/health || exit 1
 
 CMD ["sitelur-api"]
