@@ -382,8 +382,8 @@ CREATE INDEX ix_audit_log_entitas             ON audit_log (entitas, entitas_id)
 
 ### 7.1 Prinsip Arsitektur
 
-1. **Domain-first** — logika bisnis (BR-01…BR-10) berada di lapisan *service*, terisolasi dari HTTP dan SQL.
-2. **Type-safe end-to-end** — Rust backend dengan tipe kuat; kontrak API didefinisikan sekali (OpenAPI) lalu di-*codegen* ke TypeScript sehingga tidak ada kemungkinan *drift* antara server dan client.
+1. **Domain-first** — logika bisnis (BR-01…BR-15) berada di lapisan *service*, terisolasi dari HTTP dan SQL.
+2. **Type-safe end-to-end** — Rust backend dengan tipe kuat; kontrak API didefinisikan sekali di `shared/CONTRACT.md` dan dicerminkan pada tipe TypeScript di `apps/web/src/types/api.ts`, sehingga tidak ada kemungkinan *drift* antara server dan client. Kedua sisi di-*review* manual pada setiap perubahan endpoint.
 3. **Testable** — aturan bisnis dapat diuji tanpa HTTP dan tanpa database (unit test pada fungsi domain).
 4. **Replaceable** — *layer* DB, HTTP, dan UI dapat diganti tanpa menyentuh *use case*.
 5. **Pragmatis untuk skala desa** — satu server, satu database, biaya hosting seminimal mungkin.
@@ -400,7 +400,7 @@ flowchart LR
         AXUM["Axum HTTP Server<br/>Tokio runtime"]
         MW["tower-http<br/>Trace • CORS • Compression"]
         HANDLER["Handler Layer<br/>(DTO ↔ JSON)"]
-        SVC["Service Layer<br/>ATURAN BISNIS (BR-01…BR-10)"]
+        SVC["Service Layer<br/>ATURAN BISNIS (BR-01…BR-15)"]
         REPO["Repository Layer<br/>(SQLx, parameterized queries)"]
         AUTH["AuthN/AuthZ<br/>Argon2id • JWT • RBAC guard"]
         DOC["Kontrak API<br/>shared/CONTRACT.md"]
@@ -459,7 +459,7 @@ flowchart LR
 | Komponen | Pilihan | Alasan |
 |---|---|---|
 | DB | **PostgreSQL 16** (Docker Compose lokal) | Stabil, tipe `numeric` presisi untuk kg & rupiah, `generated` column, JSONB untuk audit. |
-| Compose | **Docker Compose** | `postgres` + `api` + `web` dalam satu perintah; image/app reproducible. |
+| Compose | **Docker Compose** | `db` + `seed` + `api` + `web` dalam satu perintah; image/app reproducible dan akun demo selalu terbentuk otomatis. |
 | CI | **GitHub Actions** | Build, test, clippy, fmt, migrasi, build image. |
 | Hosting (prototipe/portofolio) | **Railway / Render / Fly.io** + **Neon / Supabase Postgres** | Free tier / low-cost, domain opsional; sesuai Tabel 2 pada proposal (Rp150.000 domain + Rp300.000 hosting). |
 | Reverse proxy | **Caddy** atau Nginx | TLS otomatis (Let's Encrypt) → HTTPS wajib (Bab IV §4.3). |
@@ -541,9 +541,9 @@ Semua penulisan data **wajib** dalam satu transaksi DB: data + ledger + audit. T
 | # | Keputusan | Alternatif | Alasan pilihan |
 |---|---|---|---|
 | AD-01 | Backend Rust/Tokio + Axum | Actix-web | Axum lebih idiomatis dengan Tokio, `tower` reuse, dokumentasi lebih baik; Actix hanya memberi keuntungan marginal. |
-| AD-02 | SQLx + SQL eksplisit | SeaORM / Diesel | SQLx memberi verifikasi schema saat compile & transparansi SQL; SQL eksplisit menampilkan desain basis data secara terbuka di portofolio. |
+| AD-02 | SQLx + SQL eksplisit | SeaORM / Diesel | SQLx memberi parameterisasi yang aman dan transparansi SQL; SQL eksplisit menampilkan desain basis data secara terbuka di portofolio. Query diverifikasi saat *runtime* (bukan saat compile) agar build tidak bergantung pada database. |
 | AD-03 | PostgreSQL | MySQL / SQLite | PG: `numeric` presisi, kolom `GENERATED`, JSONB, partisi untuk ledger. SQLite tidak cocok untuk multi-user konkuren. |
-| AD-04 | REST + OpenAPI (codegen tipe TS) | GraphQL / gRPC | REST mudah diuji dengan curl dan cepat dipahami; codegen menghilangkan drift. |
+| AD-04 | REST + kontrak API terpusat | GraphQL / gRPC | REST mudah diuji dengan curl dan cepat dipahami; satu dokumen kontrak yang dirujuk backend dan frontend mencegah drift. |
 | AD-05 | React + TypeScript | Leptos (Rust/WASM), HTMX + template | React dipilih karena: (a) ekosistem komponen siap pakai sehingga fokus ke domain, bukan membangun UI dari nol; (b) paling mudah direview dan direkrut; (c) risiko teknis terendah dalam tenggat proposal. **Leptos dicatat sebagai opsi stretch** (lihat §7.7) bila stack ingin "100% Rust". |
 | AD-06 | Monorepo `apps/api` + `apps/web` | Dua repo terpisah | Satu repo → satu pipeline, satu versioning, dokumentasi tunggal; tetap pemisahan jelas per aplikasi. |
 | AD-07 | JWT stateless + peran dalam token | Session di Redis | Skala pengguna kecil (1–5 orang); menambah Redis menambah beban operasional tanpa manfaat nyata. |
@@ -846,7 +846,7 @@ Transaksi 5 tahun, audit log 2 tahun, akun nonaktif tidak dapat login tetapi tet
 ### 12.5 Kriteria Kelayakan Proyek
 Proyek dinyatakan berhasil bila:
 1. Kelima layar utama terimplementasi dan berfungsi dengan data demo yang konsisten.
-2. Seluruh aturan bisnis BR-01…BR-10 tercermin dalam kode **dan** memiliki test otomatis.
+2. Seluruh aturan bisnis BR-01…BR-15 tercermin dalam kode **dan** memiliki test otomatis.
 3. Uji skenario simulasi proposal (50 + 104 − 30 = 124; fisik 123; koreksi −1 → 123) **lulus**.
 4. Audit log berfungsi dan dapat ditelusuri oleh pengurus.
 5. Laporan dapat diekspor ke CSV.
@@ -997,7 +997,7 @@ Literatur pendukung (lihat Daftar Pustaka proposal): Ampri (2025); Nelfira et al
 | 1 | Masalah & bukti pendukung terdokumentasi | ✔ | Bab I–II proposal + wawancara WhatsApp |
 | 2 | Pengguna & peran terdefinisi | ✔ | §3 |
 | 3 | Ruang lingkup & non-goals | ✔ | §4.1 / §4.3 |
-| 4 | Aturan bisnis formal & dapat diuji | ✔ | §5 (BR-01…BR-10, V-01…V-09) |
+| 4 | Aturan bisnis formal & dapat diuji | ✔ | §5 (BR-01…BR-15, V-01…V-09) |
 | 5 | Model data & relasi | ✔ | §6 |
 | 6 | Arsitektur & stack beserta alasan | ✔ | §7 |
 | 7 | Desain API | ✔ | §8 |
