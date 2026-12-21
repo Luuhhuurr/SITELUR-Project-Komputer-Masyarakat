@@ -338,7 +338,7 @@ penjualan 0,15).
 { "data": [ { "kode": "telur_rusak", "label": "Telur rusak pecah atau tidak layak jual" } ] }
 
 // GET /health
-{ "data": { "status": "ok", "versi": "0.1.0", "database": "ok" } }
+{ "data": { "status": "ok", "versi": "0.2.0", "database": "ok" } }
 ```
 
 ## Aturan bisnis yang harus dijalankan server

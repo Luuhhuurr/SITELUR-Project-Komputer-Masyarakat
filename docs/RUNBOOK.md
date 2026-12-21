@@ -147,7 +147,7 @@ Titik pemeriksaan yang tersedia:
 
 ```bash
 curl -fsS http://localhost:8080/api/v1/health
-# {"data":{"status":"ok","versi":"0.1.0","database":"ok"}}
+# {"data":{"status":"ok","versi":"0.2.0","database":"ok"}}
 ```
 
 Status `degraded` berarti API hidup tetapi basis data tidak dapat dijangkau —

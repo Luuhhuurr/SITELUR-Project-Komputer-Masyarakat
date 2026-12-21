@@ -80,6 +80,8 @@ def main() -> int:
     for berkas in akar.rglob("*"):
         if not berkas.is_file() or berkas.suffix not in TEXT_EXT:
             continue
+        if berkas.resolve() == Path(__file__).resolve():
+            continue
         if any(bagian in SKIP_DIRS for bagian in berkas.parts):
             continue
         telusur(berkas, temuan)

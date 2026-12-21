@@ -10,7 +10,7 @@ dan proyek ini memakai [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > arsitektur dan dokumentasi yang dilakukan setelah umpan balik dari dosen
 > pembimbing.
 
-## [Belum Rilis] — 0.2.0 (disiapkan)
+## [0.2.0] — 2026-12-21
 
 ### Ditambahkan
 
@@ -73,5 +73,5 @@ dan proyek ini memakai [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 - PRD v1.0, ERD, runbook operasional, dan kontrak API terpusat.
 - 12 skenario acceptance (AT-01…AT-12) plus verifikasi peramban headless.
 
-[Belum Rilis]: https://github.com/Luuhhuurr/SITELUR-Project-Komputer-Masyarakat/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Luuhhuurr/SITELUR-Project-Komputer-Masyarakat/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/Luuhhuurr/SITELUR-Project-Komputer-Masyarakat/releases/tag/v0.1.0
