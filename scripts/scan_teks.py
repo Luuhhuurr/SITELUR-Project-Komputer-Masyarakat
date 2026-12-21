@@ -15,7 +15,7 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 SKIP_DIRS = {"node_modules", "target", ".git", "dist", ".vite"}
-TEXT_EXT = {".md", ".rs", ".ts", ".tsx", ".sql", ".toml", ".yml", ".yaml", ".json", ".css", ".html", ".py", ".txt", ".example"}
+TEXT_EXT = {".md", ".rs", ".ts", ".tsx", ".sql", ".toml", ".yml", ".yaml", ".json", ".css", ".html", ".py", ".ps1", ".txt", ".example"}
 
 ALLOWED = set(
     ""
