@@ -127,7 +127,7 @@ jobs:
         run: cargo llvm-cov report --summary-only
 
       - name: Unggah laporan cakupan
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cakupan-backend
           path: apps/api/lcov.info
@@ -190,7 +190,7 @@ jobs:
         run: npx vitest run --coverage --coverage.reporter=text --coverage.reporter=lcov
 
       - name: Unggah laporan cakupan
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cakupan-frontend
           path: apps/web/coverage/lcov.info
