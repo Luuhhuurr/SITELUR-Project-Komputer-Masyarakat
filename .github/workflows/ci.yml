@@ -35,7 +35,7 @@ jobs:
       - name: Pasang Rust
         run: |
           rustup toolchain install stable --profile minimal
-          rustup component add rustfmt clippy
+          rustup component add rustfmt clippy llvm-tools-preview
           rustup default stable
 
       - name: Cache cargo
@@ -75,6 +75,64 @@ jobs:
         working-directory: apps/api
         run: cargo build --release
 
+  cakupan-backend:
+    name: Cakupan Backend
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sitelur
+          POSTGRES_PASSWORD: sitelur
+          POSTGRES_DB: sitelur_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sitelur -d sitelur_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup component add llvm-tools-preview
+          rustup default stable
+
+      - name: Pasang cargo-llvm-cov
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            apps/api/target
+          key: cargo-${{ hashFiles('apps/api/Cargo.lock') }}
+          restore-keys: cargo-
+
+      - name: Hitung cakupan
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgres://sitelur:sitelur@localhost:5432/sitelur_test
+        run: cargo llvm-cov --all-targets --workspace --lcov --output-path lcov.info
+
+      - name: Ringkasan cakupan
+        working-directory: apps/api
+        run: cargo llvm-cov report --summary-only
+
+      - name: Unggah laporan cakupan
+        uses: actions/upload-artifact@v4
+        with:
+          name: cakupan-backend
+          path: apps/api/lcov.info
+          if-no-files-found: error
+
   frontend:
     name: Frontend (React)
     runs-on: ubuntu-latest
@@ -103,6 +161,40 @@ jobs:
       - name: Build
         working-directory: apps/web
         run: npm run build
+
+  cakupan-frontend:
+    name: Cakupan Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Pasang dependensi
+        working-directory: apps/web
+        run: npm ci
+
+      # Plugin cakupan dipasang terpisah agar tidak membebani `npm ci`
+      # pada mesin pengembangan; hanya dipakai oleh job ini.
+      - name: Pasang plugin cakupan
+        working-directory: apps/web
+        run: npm install --no-save --no-package-lock @vitest/coverage-v8@3.2.7
+
+      - name: Uji dengan cakupan
+        working-directory: apps/web
+        run: npx vitest run --coverage --coverage.reporter=text --coverage.reporter=lcov
+
+      - name: Unggah laporan cakupan
+        uses: actions/upload-artifact@v4
+        with:
+          name: cakupan-frontend
+          path: apps/web/coverage/lcov.info
+          if-no-files-found: error
 
   docker:
     name: Image Docker
