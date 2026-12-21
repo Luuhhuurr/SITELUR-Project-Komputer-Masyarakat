@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Inisialisasi CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.bahasa }}
           queries: security-and-quality
@@ -39,9 +39,9 @@ jobs:
       # TypeScript dapat dianalisis tanpa build.
       - name: Autobuild
         if: matrix.bahasa == 'rust'
-        uses: github/codeql-action/autobuild@v3
+        uses: github/codeql-action/autobuild@v4
 
       - name: Analisis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.bahasa }}
