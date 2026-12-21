@@ -1,0 +1,47 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Pemindaian mingguan pada kode utama untuk menangkap celah baru pada
+    # dependensi yang lebih baru.
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analisis:
+    name: CodeQL (${{ matrix.bahasa }})
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        bahasa: [rust, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inisialisasi CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.bahasa }}
+          queries: security-and-quality
+
+      # CodeQL untuk Rust memerlukan kompilasi, sedangkan JavaScript dan
+      # TypeScript dapat dianalisis tanpa build.
+      - name: Autobuild
+        if: matrix.bahasa == 'rust'
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Analisis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:${{ matrix.bahasa }}

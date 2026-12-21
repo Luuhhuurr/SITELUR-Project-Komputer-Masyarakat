@@ -1,0 +1,115 @@
+name: Laporan Bug
+
+description: Laporkan masalah pada SITELUR (produksi, persediaan, penjualan, dashboard, laporan, audit, autentikasi)
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih sudah melapor. Laporan yang baik disertai langkah reproduksi, log,
+        dan lingkungan yang dipakai. Kerentanan keamanan jangan dilaporkan lewat issues
+        ini, melainkan mengikuti SECURITY.md.
+
+  - type: dropdown
+    id: modul
+    attributes:
+      label: Modul yang bermasalah
+      description: Pilih satu modul utama yang paling tepat.
+      options:
+        - Produksi
+        - Persediaan
+        - Penjualan
+        - Dashboard
+        - Laporan
+        - Audit
+        - Autentikasi
+        - Lainnya (infra, Docker, CI)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: prioritas
+    attributes:
+      label: Prioritas
+      options:
+        - "Tinggi: fitur inti tidak dapat dipakai"
+        - "Sedang: ada solusi(workaround sementara)"
+        - "Rendah: gangguan kosmetik atau minutiae"
+    validations:
+      required: true
+
+  - type: textarea
+    id: deskripsi
+    attributes:
+      label: Deskripsi masalah
+      description: Apa yang terjadi dan dampaknya bagi BUMDes?
+    validations:
+      required: true
+
+  - type: textarea
+    id: langkah
+    attributes:
+      label: Langkah reproduksi
+      description: Langkah bernomor dari awal sampai masalah muncul.
+      placeholder: |
+        1. Masuk sebagai petugas
+        2. Buka menu Produksi
+        3. Catat produksi dengan berat total 10 kg
+        4. Lihat halaman Persediaan
+    validations:
+      required: true
+
+  - type: textarea
+    id: harapan
+    attributes:
+      label: Hasil yang diharapkan
+      description: Apa yang seharusnya terjadi menurut aturan bisnis (BR-01 sampai BR-15)?
+    validations:
+      required: false
+
+  - type: input
+    id: sistem
+    attributes:
+      label: Sistem operasi
+      placeholder: "Windows 11 / Ubuntu 24.04 / macOS 15"
+    validations:
+      required: true
+
+  - type: input
+    id: peramban
+    attributes:
+      label: Peramban dan versinya
+      placeholder: "Chrome 131 / Firefox 133"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: docker
+    attributes:
+      label: Versi Docker (bila memakai Docker Compose)
+      options:
+        - "Docker 27 atau lebih baru"
+        - "Docker 26"
+        - "Docker 25 atau lebih lama"
+        - "Tidak memakai Docker"
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Log atau pesan galat
+      description: Tempel keluaran log atau pesan galat apa adanya (tanpa data sensitif).
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: pemeriksaan
+    attributes:
+      label: Pemeriksaan sebelum mengirim
+      options:
+        - label: Saya sudah mencari issue serupa dan belum menemukan yang sama.
+          required: true
+        - label: Data contoh yang saya lampirkan bersifat fiktif dan tidak memuat data warga.
+          required: false

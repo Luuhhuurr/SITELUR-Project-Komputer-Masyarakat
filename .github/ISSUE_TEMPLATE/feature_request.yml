@@ -1,0 +1,71 @@
+name: Permintaan Fitur
+
+description: Usulkan fitur atau peningkatan baru untuk SITELUR
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Usulan fitur yang baik menjelaskan masalah operasional yang diselesaikan,
+        bukan hanya solusi teknisnya.
+  - type: dropdown
+    id: modul
+    attributes:
+      label: Modul terkait
+      options:
+        - Produksi
+        - Persediaan
+        - Penjualan
+        - Dashboard
+        - Laporan
+        - Audit
+        - Autentikasi
+        - Lintas modul
+    validations:
+      required: true
+  - type: dropdown
+    id: prioritas
+    attributes:
+      label: Prioritas
+      options:
+        - "Tinggi: menghambat operasi harian BUMDes"
+        - "Sedang: sering dibutuhkan, fitur belum lengkap"
+        - "Rendah: perbaikan kecil atau penyempurnaan tampilan"
+    validations:
+      required: true
+  - type: textarea
+    id: masalah
+    attributes:
+      label: Masalah saat ini
+      description: Situasi operasional apa yang menyulitkan?
+    validations:
+      required: true
+  - type: textarea
+    id: usulan
+    attributes:
+      label: Usulan solusi
+      description: Tuliskan solusi yang Anda inginkan.
+    validations:
+      required: true
+  - type: textarea
+    id: manfaat
+    attributes:
+      label: Manfaat bagi pengguna
+      description: Siapa yang mendapat manfaat dan bagaimana alur kerja berubah?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatif
+    attributes:
+      label: Alternatif yang dipertimbangkan
+    validations:
+      required: false
+  - type: checkboxes
+    id: pemeriksaan
+    attributes:
+      label: Pemeriksaan sebelum mengirim
+    options:
+      - label: Usulan ini tidak memuat data warga atau data pelanggan nyata.
+        required: true
+      - label: Usulan ini konsisten dengan aturan bisnis pada PRD.
+        required: false

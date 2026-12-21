@@ -25,6 +25,10 @@ tidak pernah disimpan di tabel terpisah yang dapat diubah, sehingga selisih
 antara stok fisik dan stok sistem selalu dapat direkonsiliasi tanpa menghapus
 bukti.
 
+Modul analitik (M-10) tidak menambah tabel atau kolom baru: seluruh insight
+diturunkan dari `produksi`, `stok_ledger`, `pesanan`, dan `penjualan` yang
+sudah ada, dihitung pada lapisan aplikasi (`apps/api/src/analitik/`).
+
 ## Entitas
 
 ### users

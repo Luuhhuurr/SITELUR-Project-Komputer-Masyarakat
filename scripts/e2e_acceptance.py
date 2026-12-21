@@ -246,7 +246,7 @@ def main() -> int:
     # ---------- Endpoint lain ----------
     for jalur in ("/dashboard/ringkasan", "/dashboard/produksi-grafik",
                   "/laporan/produksi", "/laporan/persediaan", "/laporan/penjualan",
-                  "/referensi/alasan-koreksi"):
+                  "/referensi/alasan-koreksi", "/analitik/insight"):
         respons = panggil("GET", jalur, token_admin)
         cek(f"GET {jalur}", respons.status_code == 200, f"status={respons.status_code}")
 

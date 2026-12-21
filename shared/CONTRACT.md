@@ -1,13 +1,13 @@
 # Kontrak API SITELUR — v1
 
-Satuan truths bersama antara `apps/api` (Rust) dan `apps/web` (React).
+Sumber kebenaran bersama antara `apps/api` (Rust) dan `apps/web` (React).
 Seluruh endpoint berawalan `/api/v1`. Semua body memakai `application/json`.
 
 ## Aturan umum
 
 | Aspek | Ketentuan |
 |---|---|
-| Autentikasi | Header `Authorization: Bearer <token>` pada semua endpoint kecuali `/auth/login`, `/auth/refresh`, `/health`. |
+| Autentikasi | Header `Authorization: Bearer <token>` pada semua endpoint kecuali `/auth/login`, `/auth/refresh`, `/health`, `/ready`, `/docs`, dan `/api/v1/openapi.json`. |
 | Token | JWT berumur 8 jam, memuat `sub` (id user), `peran`, `nama`, `exp`, `iat`, `jti`. |
 | Role | `petugas` (input harian), `pengurus` (monitor + koreksi + kelola pengguna), `admin` (semua). |
 | Tanggal | `"YYYY-MM-DD"`. Timestamp: ISO-8601 dengan `Z`. |
@@ -96,9 +96,21 @@ Seluruh endpoint berawalan `/api/v1`. Semua body memakai `application/json`.
 | GET | `/laporan/penjualan` | semua | Rekap penjualan + omzet. |
 | GET | `/laporan/kelengkapan` | semua | Persentase hari yang tercatat. |
 | GET | `/laporan/export` | semua | Ekspor CSV (`jenis` = produksi\|persediaan\|penjualan). |
+| GET | `/analitik/insight` | semua | Insight operasional: tren, proyeksi stok, anomali, kelengkapan, skor kesehatan. |
 | GET | `/audit` | pengurus | Riwayat perubahan. |
 | GET | `/referensi/alasan-koreksi` | semua | Master alasan koreksi. |
-| GET | `/health` | — | Health check. |
+
+Endpoint di luar prefiks `/api/v1`:
+
+| Metode | Path | Role | Keterangan |
+|---|---|---|---|
+| GET | `/health` | — | Health check (juga tersedia di `/api/v1/health`). |
+| GET | `/ready` | — | Readiness check. |
+| GET | `/api/v1/openapi.json` | — | Dokumen OpenAPI 3.1. |
+| GET | `/docs` | — | Swagger UI interaktif. |
+
+Total: **35 jalur unik** dan **42 operasi HTTP** di bawah `/api/v1`, ditambah
+`/health` dan `/ready` — seluruhnya terdokumentasi di `/api/v1/openapi.json`.
 
 ## Payload detail
 
@@ -281,6 +293,36 @@ Query list: `dari`, `sampai` (YYYY-MM-DD), `halaman`, `per_halaman`.
 // GET /laporan/kelengkapan?dari=&sampai=
 { "data": { "total_hari": 30, "hari_tercatat": 28, "persentase": 93.33, "hari_kosong": [ "2026-11-12" ] } }
 ```
+
+### Analitik
+
+```jsonc
+// GET /analitik/insight?dari=2026-11-01&sampai=2026-11-30
+{ "data": {
+  "periode": { "dari": "2026-11-01", "sampai": "2026-11-30",
+                "total_hari": 30, "hari_tercatat": 28 },
+  "produksi": { "total_butir": 33040, "total_kg": 2059.5,
+                "rata_butir_harian": 1180, "rata_kg_harian": 73.55,
+                "perubahan_pct": -4.2, "arah_tren": "menurun",
+                "titik": [ { "tanggal": "2026-11-01", "butir": 1180, "kg": 73.5,
+                             "rata_berjalan_7": 1172.4 } ] },
+  "stok": { "saldo_kg": 123.5, "kg_masuk_harian": 73.55, "kg_keluar_harian": 30,
+            "hari_pasok": 4.1, "perkiraan_habis_pada": "2026-12-04",
+            "status": "memadai" },
+  "anomali": [ { "tanggal": "2026-11-12", "jenis": "produksi_tinggi",
+                 "nilai": 1620, "deviasi": 2.4, "keterangan": null, "kg": 99.5 } ],
+  "kelengkapan": { "persentase": 93.33, "hari_tercatat": 28, "total_hari": 30,
+                   "hari_kosong": [ "2026-11-12" ] },
+  "kesehatan": { "skor": 78.4, "mutu": "cukup",
+                 "komponen": [ { "nama": "Produktivitas", "skor": 82.0,
+                                 "bobot": 0.3, "catatan": null } ] } } }
+```
+
+Semua perhitungan bersifat deterministik: tren memakai rata-rata bergerak 7 hari,
+proyeksi stok memakai asumsi laju keluar rata-rata, anomali memakai z-score
+ambang 2, dan skor kesehatan menjumlahkan empat komponen berbobot (tren produksi
+0,35 · kecukupan stok 0,30 · kelengkapan pencatatan 0,20 · konsistensi
+penjualan 0,15).
 
 ### Audit & referensi
 

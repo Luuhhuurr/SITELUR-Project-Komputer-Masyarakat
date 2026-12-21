@@ -228,6 +228,7 @@ async function main() {
       { jalur: '/persediaan', berkas: 'gambar-6-persediaan.png', deskripsi: 'Persediaan', gulir: null },
       { jalur: '/penjualan', berkas: 'gambar-7-penjualan.png', deskripsi: 'Penjualan', gulir: null },
       { jalur: '/laporan', berkas: 'gambar-8-laporan.png', deskripsi: 'Laporan', gulir: null },
+      { jalur: '/analitik', berkas: 'gambar-9-analitik.png', deskripsi: 'Analitik', gulir: 'Tren produksi' },
     ]
 
     for (const item of halaman) {

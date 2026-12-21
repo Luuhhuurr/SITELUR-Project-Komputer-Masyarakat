@@ -132,6 +132,7 @@ Keputusan: **koreksi stok oleh Petugas selalu berupa usulan**, dan baru berlaku 
 | M-07 | **Audit Log** | Riwayat perubahan seluruh entitas data | Should |
 | M-08 | **Manajemen Populasi** | Riwayat populasi ayam per tanggal sebagai rujukan produktivitas | Should |
 | M-09 | **Referensi** | Master alasan koreksi, satuan, harga default | Could |
+| M-10 | **Analitik** | Tren produksi (rata-rata bergerak), proyeksi stok, deteksi anomali, kelengkapan pencatatan, skor kesehatan bisnis | Should |
 
 ### 4.2 Peta Modul → Layar (terkait rancangan 5 layar pada proposal Bab III)
 
@@ -143,6 +144,7 @@ Keputusan: **koreksi stok oleh Petugas selalu berupa usulan**, dan baru berlaku 
 | Persediaan | M-03 | Kartu stok sistem vs stok fisik + input rekonsiliasi + ledger |
 | Penjualan | M-04 | Form pesanan & realisasi + daftar transaksi |
 | Laporan | M-06 | Rekap per periode + ekspor |
+| Analitik | M-10 | Tren produksi, proyeksi stok, anomali, skor kesehatan |
 | Pengguna/Audit | M-01, M-07 | *(tambahan terhadap rancangan awal)* |
 
 > **Catatan terhadap proposal:** proposal menyebut lima layar utama. Modul autentikasi, manajemen pengguna, dan audit log merupakan tambahan yang **diperlukan** oleh rumusan sendiri proposal pada Bab IV butir 4.3 ("akun individual, kata sandi yang disimpan secara aman, HTTPS, pembatasan hak akses, riwayat perubahan"). Tanpa modul ini, syarat tersebut tidak dapat dibuktikan pada prototipe.
@@ -157,7 +159,11 @@ Tidak akan dibangun dalam versi ini:
 4. **Manajemen pakan dan kesehatan ayam** - pakan, kesehatan ayam, DOC (day-old chick), vaksinasi, mortalitas, sensor IoT.
 5. **Aplikasi mobile native** — khusus mobile tidak dibuat; hanya PWA responsif.
 6. **Multi-tenant / multi-cabang / multi-desa.**
-7. **Prediksi, machine learning, dan analisis lanjutan.**
+7. **Prediksi, machine learning, dan analisis lanjutan.** Modul M-10 yang
+   diimplementasikan adalah **statistik deterministik** (rata-rata bergerak,
+   proyeksi linear, z-score, pembobotan skor) — bukan model prediktif yang
+   dilatih dari data. Batas ini tetap berlaku: tidak ada pustaka machine
+   learning, tidak ada pelatihan model, dan tidak ada klaim akurasi prediksi.
 8. **Integrasi API pemerintah** (SIMDES, e-Pupu, DJP).
 9. **Surat-menyurat & persetujuan dokumen resmi.**
 10. **Mode offline penuh** — lihat [§11.4](#114-mode-offline--sinkronisasi) untuk batasan minimalnya.
@@ -430,7 +436,7 @@ flowchart LR
 | Database | **SQLx 0.8** (PostgreSQL 16) | Query parameterized (`sqlx::query`) yang diverifikasi saat runtime, sehingga build tidak memerlukan akses ke basis data; prepared statement otomatis. |
 | Migrasi | **sqlx-cli** (`sqlx migrate`) | Versi-terbaca, dapat diulang, cocok untuk CI. |
 | Autentikasi | **argon2** + **jsonwebtoken** | Hash modern (argon2id) + JWT claims ber-*role*; tidak perlu stateful session store. |
-| Dokumentasi | **`shared/CONTRACT.md`** | Kontrak API tunggal: 39 endpoint, bentuk payload, kode error, dan matriks peran. Dokumen OpenAPI + Swagger UI direncanakan pada iterasi berikutnya. |
+| Dokumentasi | **`shared/CONTRACT.md`** | Kontrak API tunggal: 42 operasi HTTP di bawah `/api/v1`, bentuk payload, kode error, dan matriks peran. Dokumen OpenAPI 3.1 tersedia di `/api/v1/openapi.json` dengan Swagger UI di `/docs`. |
 | Middleware | **tower-http** | CORS, tracing, compression. |
 | Observabilitas | **tracing** + **tracing-subscriber** | Log terstruktur JSON, `trace_id` per request. |
 | Error | enum `AppError` → HTTP status | Satu tipe error, pemetaan status HTTP yang seragam. |
@@ -472,6 +478,7 @@ SITELUR/
 │   ├── api/                       # Rust — REST API
 │   │   ├── Cargo.toml
 │   │   ├── migrations/            # sqlx migrations (versioned)
+│   │   ├── tests/                 # uji integrasi rute & validasi service
 │   │   └── src/
 │   │       ├── main.rs            # bootstrap: config, db, router, trace
 │   │       ├── lib.rs             # library untuk integrasi test
@@ -479,15 +486,21 @@ SITELUR/
 │   │       ├── state.rs           # AppState (pool + config)
 │   │       ├── error.rs           # AppError -> Response
 │   │       ├── auth.rs            # argon2, jwt, extractor, guard rbac
+│   │       ├── ratelimit.rs       # pembatas laju endpoint login
+│   │       ├── util.rs            # pembantu bersama (parsing tanggal, id)
 │   │       ├── dto.rs             # request/response structs + validasi field
 │   │       ├── domain.rs          # invariant murni (produktivitas, berat layak jual, …)
-│   │       ├── repo.rs            # SQLx queries parameterized
-│   │       ├── laporan.rs         # rekap laporan + ekspor CSV
 │   │       ├── api.rs             # perakitan router
-│   │       ├── handler/           # HTTP handlers per modul
+│   │       ├── openapi.rs         # dokumen OpenAPI (kumpulan handler + skema)
+│   │       ├── handler/           # HTTP handlers per modul (tipis: parse & map respons)
 │   │       │   ├── auth.rs  produksi.rs  persediaan.rs
 │   │       │   ├── penjualan.rs  laporan.rs  dashboard.rs
 │   │       │   ├── pengguna.rs  audit.rs  referensi.rs
+│   │       │   ├── analitik.rs  health.rs
+│   │       ├── service/           # orkestrasi use case + batas transaksi
+│   │       │   ├── produksi.rs  persediaan.rs  penjualan.rs
+│   │       ├── repo/              # SQLx queries parameterized (murni SQL)
+│   │       ├── analitik/          # perhitungan murni: tren, proyeksi, anomali, skor
 │   │       └── bin/               # migrate, seed
 │   └── web/                       # React + TS
 │       ├── vite.config.ts
@@ -505,10 +518,12 @@ SITELUR/
 │   ├── PRD.md                     # dokumen ini
 │   ├── ERD.md                     # narasi ERD + diagram
 │   ├── RUNBOOK.md                 # panduan operasi
+│   ├── adr/                       # Architecture Decision Record
 │   └── screenshots/               # tangkapan layar prototipe (Gambar 4–8)
 ├── deploy/
 │   └── Caddyfile
-├── .github/workflows/ci.yml       # pipeline CI
+├── .github/workflows/ci.yml       # pipeline CI (test + acceptance + coverage)
+├── .github/workflows/codeql.yml   # pemindaian keamanan
 ├── scripts/                       # utilitas repo (hash, seed, verifikasi peramban, skenario uji)
 ├── docker-compose.yml
 ├── Makefile / justfile
@@ -642,13 +657,26 @@ Bila tetap ingin "100% Rust" di frontend, Leptos (SSR + hydration + WASM) adalah
 | GET | `/laporan/kelengkapan` | pengurus | % hari dengan pencatatan (metrik evaluasi) |
 | GET | `/laporan/export` | semua | Ekspor CSV (produksi/persediaan/penjualan) |
 
-**Audit & Sistem**
+**Audit, Referensi & Sistem**
 
 | Method | Path | Peran | Keterangan |
 |---|---|---|---|
 | GET | `/audit` | pengurus | Daftar riwayat perubahan (filter entitas, tanggal) |
 | GET | `/referensi/alasan-koreksi` | semua | Master alasan koreksi |
-| GET | `/health` | publik | Health check (DB, versi) |
+| GET | `/health` | publik | Health check (DB, versi) — 503 bila DB tidak terjangkau |
+| GET | `/ready` | publik | Readiness check |
+
+**Analitik (M-10)**
+
+| Method | Path | Peran | Keterangan |
+|---|---|---|---|
+| GET | `/analitik/insight` | semua | Tren produksi (rata-rata bergerak 7 hari), proyeksi stok, anomali (z-score), kelengkapan pencatatan, skor kesehatan berbobot |
+
+> Endpoint di atas berada di bawah prefiks `/api/v1`. Dokumentasi OpenAPI
+> dihasilkan otomatis dari anotasi kode di `apps/api/src/handler/` dan
+> disajikan sebagai JSON di `/api/v1/openapi.json` serta Swagger UI di
+> `/docs`. Jumlah operasi HTTP di bawah `/api/v1` adalah **42** pada 35 jalur
+> unik, ditambah `/health` dan `/ready`.
 
 ### 8.3 Contoh Payload
 
@@ -739,6 +767,20 @@ Bila tetap ingin "100% Rust" di frontend, Leptos (SSR + hydration + WASM) adalah
 ### 9.7 Pengguna & Audit (tambahan)
 - Manajemen pengguna: daftar, ubah peran, nonaktifkan, reset kata sandi.
 - Audit log: tabel waktu, aksi, entitas, perubahan (before → after), pelaku.
+
+### 9.8 Analitik (tambahan — M-10)
+- Pemilih periode (preset 7 / 30 / 90 hari, atau rentang khusus).
+- **Kartu tren produksi**: rata-rata harian, perubahan persen antar periode,
+  dan arah tren (naik / turun / stabil).
+- **Grafik tren**: garis jumlah butir harian disandingkan dengan rata-rata
+  bergerak 7 hari.
+- **Kartu proyeksi stok**: saldo saat ini, kg keluar per hari, perkiraan
+  hari pasok, dan perkiraan tanggal habis — selalu disertai asumsi.
+- **Daftar anomali**: tanggal, jenis, nilai, deviasi (z-score), keterangan.
+- **Kartu kelengkapan**: persentase hari tercatat dan daftar hari kosong.
+- **Skor kesehatan bisnis**: nilai 0–100, mutu (baik / cukup / perlu
+  perhatian), dan rincian empat komponen berbobot — tren produksi 35 %,
+  kecukupan stok 30 %, kelengkapan pencatatan 20 %, konsistensi penjualan 15 %.
 
 ---
 
@@ -904,7 +946,7 @@ Proyek dinyatakan berhasil bila:
 |---|---|---|
 | 1 | Kode sumber | Repo GitHub (monorepo, history bersih) |
 | 2 | Database | Skema + migrasi database ter-versioning + `seed.sql` data demo |
-| 3 | Dokumentasi API | Kontrak API terpusat (`shared/CONTRACT.md`) — 39 endpoint, payload, kode error, matriks peran. Dokumen OpenAPI + Swagger UI masuk backlog iterasi berikutnya. |
+| 3 | Dokumentasi API | Kontrak API terpusat (`shared/CONTRACT.md`) — 42 operasi HTTP, payload, kode error, matriks peran. Dokumen OpenAPI 3.1 (`/api/v1/openapi.json`) dan Swagger UI (`/docs`) telah tersedia. |
 | 4 | Dokumen proyek | README (arsitektur, cara menjalankan), PRD (dokumen ini), ERD, RUNBOOK |
 | 5 | Uji otomatis | Test Rust (unit domain) + skenario acceptance AT-01…AT-12 terhadap API sungguhan + Vitest + verifikasi E2E di peramban sungguhan (`scripts/browser_check.mjs`) |
 | 6 | Screenshot | Gambar 4–8 pada proposal diganti tangkapan layar prototipe aktual |
