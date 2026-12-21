@@ -32,8 +32,19 @@ export function ProduksiChart({ data, tinggi = 280, memuat = false }: ProduksiCh
     )
   }
 
+  const totalButir = data.reduce((jumlah, titik) => jumlah + titik.butir, 0)
+  const totalKg = data.reduce((jumlah, titik) => jumlah + titik.kg, 0)
+  const rataProduktivitas =
+    data.length > 0 ? data.reduce((jumlah, titik) => jumlah + titik.produktivitas_pct, 0) / data.length : 0
+
   return (
-    <div style={{ height: tinggi }} aria-label="Grafik produksi harian" role="img">
+    <div style={{ height: tinggi }}>
+      <p className="sr-only">
+        Grafik produksi harian berisi {data.length} titik data. Total produksi {formatAngka(totalButir)} butir
+        atau {formatDesimal(totalKg)} kilogram, dengan rata-rata produktivitas{' '}
+        {formatPersen(rataProduktivitas, 2)}.
+      </p>
+      <div style={{ height: tinggi }} aria-hidden="true">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -88,6 +99,7 @@ export function ProduksiChart({ data, tinggi = 280, memuat = false }: ProduksiCh
           />
         </BarChart>
       </ResponsiveContainer>
+      </div>
     </div>
   )
 }

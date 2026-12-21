@@ -27,6 +27,9 @@ const PenjualanPage = lazy(() =>
 const LaporanPage = lazy(() =>
   import('@/pages/LaporanPage').then((m) => ({ default: m.LaporanPage })),
 )
+const AnalitikPage = lazy(() =>
+  import('@/pages/AnalitikPage').then((m) => ({ default: m.AnalitikPage })),
+)
 const PenggunaPage = lazy(() =>
   import('@/pages/PenggunaPage').then((m) => ({ default: m.PenggunaPage })),
 )
@@ -121,6 +124,7 @@ export function AppRoutes() {
             <Route path="/persediaan" element={<PersediaanPage />} />
             <Route path="/penjualan" element={<PenjualanPage />} />
             <Route path="/laporan" element={<LaporanPage />} />
+            <Route path="/analitik" element={<AnalitikPage />} />
 
             <Route element={<ButuhPeran peran={['pengurus', 'admin']} />}>
               <Route path="/pengguna" element={<PenggunaPage />} />

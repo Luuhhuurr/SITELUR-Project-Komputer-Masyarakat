@@ -7,6 +7,9 @@
 
 export type Peran = 'petugas' | 'pengurus' | 'admin'
 
+/** Nilai JSON apa pun yang dapat-disimpan pada jejak audit. */
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
+
 export type JenisLedger = 'saldo_awal' | 'masuk' | 'keluar' | 'koreksi'
 
 export type StatusPesanan = 'draft' | 'menunggu' | 'diserahkan' | 'lunas' | 'batal'
@@ -239,8 +242,8 @@ export interface AuditLog {
   aksi: string
   entitas: string
   entitas_id: number | null
-  data_lama: unknown
-  data_baru: unknown
+  data_lama: JsonValue | null
+  data_baru: JsonValue | null
   alamat_ip: string | null
   dibuat_pada: string
 }
@@ -254,4 +257,95 @@ export interface HealthStatus {
   status: 'ok' | 'degraded'
   versi: string
   database: 'ok' | 'error'
+}
+
+// ---------------------------------------------------------------------------
+// Analitik
+// ---------------------------------------------------------------------------
+
+/** Rentang tanggal yang dianalisis beserta cakupan hari efektifnya. */
+export interface PeriodeAnalitik {
+  dari: string
+  sampai: string
+  total_hari: number
+  hari_tercatat: number
+}
+
+/** Satu titik deret produksi harian. */
+export interface TitikTren {
+  tanggal: string
+  butir: number
+  kg: number
+  /** Rata-rata bergerak 7 hari; null bila periode belum cukup panjang. */
+  rata_berjalan_7: number | null
+}
+
+/** Ringkasan produksi beserta trennya dibanding periode sebelumnya. */
+export interface AnalitikProduksi {
+  total_butir: number
+  total_kg: number
+  rata_butir_harian: number
+  rata_kg_harian: number
+  /** Perubahan persentase rata-rata harian; null bila periode sebelumnya nol. */
+  perubahan_pct: number | null
+  /** `naik`, `turun`, atau `stabil`. */
+  arah_tren: string
+  titik: TitikTren[]
+}
+
+/** Kondisi stok saat ini beserta proyeksi kehabisan stok. */
+export interface AnalitikStok {
+  saldo_kg: number
+  kg_masuk_harian: number
+  kg_keluar_harian: number
+  /** Estimasi hari stok menutupi kebutuhan; null bila stok diperkirakan tidak habis. */
+  hari_pasok: number | null
+  perkiraan_habis_pada: string | null
+  /** `aman`, `waspada`, atau `kritis`. */
+  status: string
+}
+
+/** Hari produksi yang menyimpang jauh dari median harian. */
+export interface Anomali {
+  tanggal: string
+  /** `produksi_di_atas_normal` atau `produksi_di_bawah_normal`. */
+  jenis: string
+  nilai: number
+  deviasi: number
+  keterangan: string | null
+  kg: number
+}
+
+/** Kelengkapan pencatatan produksi pada periode tersebut. */
+export interface AnalitikKelengkapan {
+  persentase: number
+  hari_tercatat: number
+  total_hari: number
+  hari_kosong: string[]
+}
+
+/** Satu komponen skor kesehatan usaha beserta bobotnya. */
+export interface KomponenSkor {
+  nama: string
+  skor: number
+  bobot: number
+  catatan: string | null
+}
+
+/** Skor kesehatan gabungan beserta rincian komponennya. */
+export interface AnalitikKesehatan {
+  skor: number
+  /** `baik`, `waspada`, atau `kritis`. */
+  mutu: string
+  komponen: KomponenSkor[]
+}
+
+/** Payload lengkap endpoint `GET /analitik/insight`. */
+export interface InsightAnalitik {
+  periode: PeriodeAnalitik
+  produksi: AnalitikProduksi
+  stok: AnalitikStok
+  anomali: Anomali[]
+  kelengkapan: AnalitikKelengkapan
+  kesehatan: AnalitikKesehatan
 }

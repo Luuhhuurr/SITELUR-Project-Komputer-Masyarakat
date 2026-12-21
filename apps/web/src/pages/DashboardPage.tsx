@@ -75,7 +75,17 @@ export function DashboardPage() {
         judul="Dasbor"
         deskripsi="Ringkasan kondisi operasional BUMDes Telgawah pada periode berjalan."
         aksi={
-          <Button varian="outline" ukuran="sm" memuat={ringkasan.isFetching}>
+          <Button
+            varian="outline"
+            ukuran="sm"
+            memuat={ringkasan.isFetching}
+            onClick={() => {
+              void ringkasan.refetch()
+              void grafik.refetch()
+              void omzet.refetch()
+              void kelengkapan.refetch()
+            }}
+          >
             <ClipboardCheck className="size-4" aria-hidden="true" />
             Muat ulang
           </Button>

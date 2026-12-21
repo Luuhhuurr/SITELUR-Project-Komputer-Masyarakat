@@ -373,7 +373,7 @@ export function PenjualanPage() {
       />
 
       {tab === 'pesanan' ? (
-        <TabPanel id="penjualan" tabId="pesanan">
+        <TabPanel tabId="pesanan">
           <div className="grid gap-5 lg:grid-cols-3">
             <Card judul="Buat Pesanan" deskripsi="Pesanan tidak mengubah stok sampai direalisasikan.">
               <FormProvider {...formPesanan}>
@@ -508,7 +508,7 @@ export function PenjualanPage() {
       ) : null}
 
       {tab === 'realisasi' ? (
-        <TabPanel id="penjualan" tabId="realisasi">
+        <TabPanel tabId="realisasi">
           <div className="grid gap-5 lg:grid-cols-3">
             <Card
               judul="Input Realisasi"
@@ -603,7 +603,7 @@ export function PenjualanPage() {
       ) : null}
 
       {tab === 'riwayat' ? (
-        <TabPanel id="penjualan" tabId="riwayat">
+        <TabPanel tabId="riwayat">
           <Card judul="Riwayat Penjualan" deskripsi="Seluruh transaksi penjualan telur.">
             {penjualan.isError ? (
               <Alert nada="bahaya" judul="Gagal memuat riwayat penjualan" className="mb-4">

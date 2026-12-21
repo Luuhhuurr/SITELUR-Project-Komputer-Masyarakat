@@ -64,6 +64,7 @@ export function PersediaanPage() {
   const pencarianTertunda = useDebounce(pencarian, 300)
   const [galatServer, setGalatServer] = useState<string | null>(null)
   const [koreksiTolak, setKoreksiTolak] = useState<Koreksi | null>(null)
+  const [koreksiSetujui, setKoreksiSetujui] = useState<Koreksi | null>(null)
   const [alasanTolak, setAlasanTolak] = useState('')
 
   const stok = useApiQuery<RingkasanStok>({
@@ -138,6 +139,7 @@ export function PersediaanPage() {
     invalidasi: [['persediaan'], ['dashboard']],
     onSuccess: () => {
       toast.sukses('Koreksi stok disetujui dan telah diterapkan ke saldo sistem.')
+      setKoreksiSetujui(null)
       setGalatServer(null)
     },
     onError: (galat) => setGalatServer(pesanGalat(galat)),
@@ -379,7 +381,7 @@ export function PersediaanPage() {
                           <Button
                             ukuran="sm"
                             memuat={setujui.isPending && setujui.variables === item.id}
-                            onClick={() => setujui.mutate(item.id)}
+                            onClick={() => setKoreksiSetujui(item)}
                           >
                             <Check className="size-4" aria-hidden="true" />
                             Setujui
@@ -562,6 +564,57 @@ export function PersediaanPage() {
           className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
         <p className="mt-1.5 text-sm text-slate-500">Minimal 5 karakter.</p>
+      </Modal>
+
+      {/* Dialog persetujuan koreksi — mengubah saldo stok sehingga perlu konfirmasi. */}
+      <Modal
+        terbuka={koreksiSetujui !== null}
+        onTutup={() => setKoreksiSetujui(null)}
+        judul="Setujui Usulan Koreksi?"
+        deskripsi="Saldo stok sistem akan disesuaikan dengan hasil hitungan fisik."
+        footer={
+          <>
+            <Button varian="outline" onClick={() => setKoreksiSetujui(null)}>
+              Batal
+            </Button>
+            <Button
+              memuat={setujui.isPending}
+              onClick={() => {
+                if (koreksiSetujui) setujui.mutate(koreksiSetujui.id)
+              }}
+            >
+              Setujui dan Terapkan
+            </Button>
+          </>
+        }
+      >
+        {koreksiSetujui ? (
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-slate-500">Tanggal</dt>
+              <dd className="font-medium text-slate-900">{formatTanggal(koreksiSetujui.tanggal)}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-slate-500">Stok fisik</dt>
+              <dd className="font-medium text-slate-900">{formatKg(koreksiSetujui.stok_fisik_kg)}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-slate-500">Saldo sistem saat usulan</dt>
+              <dd className="font-medium text-slate-900">{formatKg(koreksiSetujui.saldo_sistem_kg)}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-slate-500">Selisih</dt>
+              <dd className="font-medium text-slate-900">
+                {koreksiSetujui.selisih_kg > 0 ? '+' : ''}
+                {formatKg(koreksiSetujui.selisih_kg)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-slate-500">Alasan</dt>
+              <dd className="text-right font-medium text-slate-900">{koreksiSetujui.alasan}</dd>
+            </div>
+          </dl>
+        ) : null}
       </Modal>
     </div>
   )

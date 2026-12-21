@@ -414,6 +414,11 @@ export function PenggunaPage() {
           </>
         }
       >
+        <Alert nada="peringatan" judul="Kata sandi lama langsung tidak berlaku" className="mb-4">
+          Tindakan ini menggantikan kata sandi {resetDialog ? `milik ${resetDialog.username} ` : ''}dan
+          tidak dapat dibatalkan. Beri tahu pengguna sebelum melanjutkan.
+        </Alert>
+
         <label htmlFor="sandi-baru" className="mb-1.5 block text-sm font-medium text-slate-700">
           Kata Sandi Baru
         </label>

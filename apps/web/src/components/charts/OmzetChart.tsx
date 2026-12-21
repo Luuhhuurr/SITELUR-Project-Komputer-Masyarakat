@@ -43,8 +43,16 @@ export function OmzetChart({
     )
   }
 
+  const totalOmzet = data.reduce((jumlah, item) => jumlah + item.omzet, 0)
+  const totalKg = data.reduce((jumlah, item) => jumlah + item.kg, 0)
+
   return (
-    <div style={{ height: tinggi }} aria-label="Grafik omzet penjualan" role="img">
+    <div style={{ height: tinggi }}>
+      <p className="sr-only">
+        Grafik omzet penjualan berisi {data.length} titik data. Total omzet {formatRupiah(totalOmzet)}{' '}
+        dengan berat terjual {formatKg(totalKg)}.
+      </p>
+      <div style={{ height: tinggi }} aria-hidden="true">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data as OmzetHarian[]} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -99,6 +107,7 @@ export function OmzetChart({
           />
         </BarChart>
       </ResponsiveContainer>
+      </div>
     </div>
   )
 }

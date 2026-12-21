@@ -200,7 +200,7 @@ export function LaporanPage() {
       />
 
       {tab === 'produksi' ? (
-        <TabPanel id="laporan" tabId="produksi">
+        <TabPanel tabId="produksi">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Total butir"
@@ -241,7 +241,7 @@ export function LaporanPage() {
       ) : null}
 
       {tab === 'persediaan' ? (
-        <TabPanel id="laporan" tabId="persediaan">
+        <TabPanel tabId="persediaan">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Saldo awal" nilai={persediaan.data ? formatKg(persediaan.data.saldo_awal_kg) : '…'} />
             <StatCard label="Total masuk" nilai={persediaan.data ? formatKg(persediaan.data.total_masuk_kg) : '…'} />
@@ -267,7 +267,7 @@ export function LaporanPage() {
       ) : null}
 
       {tab === 'penjualan' ? (
-        <TabPanel id="laporan" tabId="penjualan">
+        <TabPanel tabId="penjualan">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard label="Total omzet" nilai={penjualan.data ? formatRupiah(penjualan.data.total_omzet) : '…'} />
             <StatCard label="Total berat terjual" nilai={penjualan.data ? formatKg(penjualan.data.total_kg) : '…'} />
@@ -292,7 +292,7 @@ export function LaporanPage() {
       ) : null}
 
       {tab === 'kelengkapan' ? (
-        <TabPanel id="laporan" tabId="kelengkapan">
+        <TabPanel tabId="kelengkapan">
           <Card judul="Kelengkapan Pencatatan Produksi">
             {kelengkapan.isLoading ? (
               <TableSkeleton baris={4} kolom={3} />

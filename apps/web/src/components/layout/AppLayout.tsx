@@ -10,6 +10,7 @@ import {
   Package,
   ScrollText,
   ShoppingCart,
+  TrendingUp,
   Users,
   X,
 } from 'lucide-react'
@@ -32,6 +33,7 @@ const MENU: ItemMenu[] = [
   { ke: '/persediaan', label: 'Persediaan', ikon: Package },
   { ke: '/penjualan', label: 'Penjualan', ikon: ShoppingCart },
   { ke: '/laporan', label: 'Laporan', ikon: FileBarChart },
+  { ke: '/analitik', label: 'Analitik', ikon: TrendingUp },
   { ke: '/pengguna', label: 'Pengguna', ikon: Users, peran: ['pengurus', 'admin'] },
   { ke: '/audit', label: 'Jejak Audit', ikon: ScrollText, peran: ['pengurus', 'admin'] },
 ]

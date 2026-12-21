@@ -22,6 +22,10 @@ const gayaLebar = {
   xl: 'max-w-4xl',
 } as const
 
+/** Selector elemen yang bisa menerima fokus di dalam dialog. */
+const FOKUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 export function Modal({
   terbuka,
   onTutup,
@@ -37,10 +41,39 @@ export function Modal({
   useEffect(() => {
     if (!terbuka) return
 
+    // Elemen yang fokus sebelum dialog dibuka dikembalikan fokusnya saat ditutup.
+    const sebelumnyaFokus = document.activeElement as HTMLElement | null
+
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         event.stopPropagation()
         onTutup()
+        return
+      }
+
+      if (event.key !== 'Tab') return
+
+      // Focus trap: fokus tidak boleh keluar dari dialog.
+      const dialog = refDialog.current
+      if (!dialog) return
+      const bisaFokus = Array.from(dialog.querySelectorAll<HTMLElement>(FOKUSABLE)).filter(
+        (el) => el.offsetParent !== null || el === document.activeElement,
+      )
+      if (bisaFokus.length === 0) {
+        event.preventDefault()
+        dialog.focus()
+        return
+      }
+      const pertama = bisaFokus[0]
+      const terakhir = bisaFokus[bisaFokus.length - 1]
+      const aktif = document.activeElement as HTMLElement | null
+
+      if (event.shiftKey && (aktif === pertama || aktif === dialog)) {
+        event.preventDefault()
+        terakhir.focus()
+      } else if (!event.shiftKey && aktif === terakhir) {
+        event.preventDefault()
+        pertama.focus()
       }
     }
 
@@ -54,6 +87,7 @@ export function Modal({
     return () => {
       document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = overflowAsli
+      sebelumnyaFokus?.focus?.()
     }
   }, [terbuka, onTutup])
 

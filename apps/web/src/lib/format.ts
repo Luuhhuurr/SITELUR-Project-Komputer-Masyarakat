@@ -62,6 +62,15 @@ export function formatPersen(nilai: number | null | undefined, desimal = 1): str
   }).format(nilai)}%`
 }
 
+/** Skor 0–100 dengan satu desimal, mis. `78,4`. */
+export function formatSkor(nilai: number | null | undefined): string {
+  if (nilai === null || nilai === undefined || Number.isNaN(nilai)) return '0'
+  return new Intl.NumberFormat('id-ID', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(nilai)
+}
+
 /**
  * Tanggal `YYYY-MM-DD` atau ISO-8601 menjadi `dd MMM yyyy` (mis. `24 Nov 2026`).
  * Input dengan jam tidak menambahkan jam pada hasil.

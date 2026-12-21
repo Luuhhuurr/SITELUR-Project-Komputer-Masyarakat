@@ -26,6 +26,7 @@ export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(function D
       petunjuk={petunjuk}
       required={required}
       value={nilai}
+      min={props.min}
       max={props.max}
       onChange={(event) => onUbah(event.target.value)}
       className={className}
