@@ -84,18 +84,29 @@ pub fn hash_kata_sandi(kata_sandi: &str, config: &Config) -> AppResult<String> {
 }
 
 /// Verifikasi kata sandi terhadap hash tersimpan.
-pub fn verifikasi_kata_sandi(hash: &str, kata_sandi: &str) -> bool {
+///
+/// Parameter Argon2 diambil dari string PHC itu sendiri, sehingga hash yang
+/// dibuat dengan parameter berbeda tetap dapat diverifikasi.
+pub fn verifikasi_kata_sandi(hash: &str, kata_sandi: &str, config: &Config) -> bool {
     let Ok(parsed) = PasswordHash::new(hash) else {
         return false;
     };
-    let params = Params::new(19_456, 2, 1, Some(32)).ok();
-    let argon2 = match params {
-        Some(p) => Argon2::new(Algorithm::Argon2id, Version::V0x13, p),
-        None => Argon2::default(),
-    };
+    let params = argon2_params(config).unwrap_or_default();
+    let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
     argon2
         .verify_password(kata_sandi.as_bytes(), &parsed)
         .is_ok()
+}
+
+/// Hash dummy untuk menyamakan waktu respons saat username tidak ditemukan.
+pub fn hash_dummy(config: &Config) -> String {
+    let params = argon2_params(config).unwrap_or_default();
+    let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
+    let salt = SaltString::generate(&mut argon2::password_hash::rand_core::OsRng);
+    argon2
+        .hash_password(b"placeholder", &salt)
+        .map(|h| h.to_string())
+        .unwrap_or_else(|_| String::new())
 }
 
 /// Terbitkan token JWT untuk pengguna.

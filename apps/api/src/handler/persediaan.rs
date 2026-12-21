@@ -1,26 +1,48 @@
+use crate::openapi::AmplopData;
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use axum::Json;
-use rust_decimal::Decimal;
 
 use crate::auth::{self, Pengguna as PenggunaAktif, Peran};
-use crate::domain;
-use crate::dto::{RekonsiliasiRequest, RentangQuery, SaldoAwalRequest, TolakKoreksiRequest};
-use crate::error::{AppError, AppResult};
+use crate::dto::{
+    EntriLedger, HasilSaldoAwal, Koreksi, RekonsiliasiRequest, RentangQuery, RingkasanPersediaan,
+    RingkasanStok, SaldoAwalRequest, TolakKoreksiRequest,
+};
+use crate::error::AppResult;
 use crate::state::AppState;
 
-use super::{dibuat, ok, teks_bersih, AlamatIp};
+use super::{dibuat, ok, AlamatIp};
 
 const PETUGAS: &[Peran] = &[Peran::Petugas, Peran::Pengurus, Peran::Admin];
 const PENGURUS: &[Peran] = &[Peran::Pengurus, Peran::Admin];
 
 /// GET /persediaan/stok
+#[utoipa::path(
+    get,
+    path = "/api/v1/persediaan/stok",
+    tag = "Persediaan",
+    description = "Ringkasan saldo stok terkini.",
+    responses(
+        (status = 200, description = "Ringkasan stok", body = AmplopData<RingkasanStok>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn stok(State(state): State<AppState>, _pengguna: PenggunaAktif) -> AppResult<Response> {
     let data = crate::laporan::ringkasan_stok(&state.pool).await?;
     Ok(ok(data))
 }
 
 /// GET /persediaan/ledger
+#[utoipa::path(
+    get,
+    path = "/api/v1/persediaan/ledger",
+    tag = "Persediaan",
+    description = "Seluruh entri buku besar stok (append-only).",
+    responses(
+        (status = 200, description = "Daftar entri buku besar", body = AmplopData<Vec<EntriLedger>>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn ledger(
     State(state): State<AppState>,
     _pengguna: PenggunaAktif,
@@ -30,6 +52,19 @@ pub async fn ledger(
 }
 
 /// POST /persediaan/saldo-awal — menetapkan stok awal periode.
+#[utoipa::path(
+    post,
+    path = "/api/v1/persediaan/saldo-awal",
+    tag = "Persediaan",
+    description = "Tetapkan stok awal periode berjalan.",
+    responses(
+        (status = 201, description = "Saldo awal ditetapkan", body = AmplopData<HasilSaldoAwal>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+        (status = 403, description = "Peran pengguna tidak berwenang"),
+        (status = 409, description = "Saldo awal untuk tanggal tersebut sudah ada"),
+        (status = 422, description = "Data permintaan tidak valid"),
+    )
+)]
 pub async fn saldo_awal(
     ip: AlamatIp,
     State(state): State<AppState>,
@@ -37,51 +72,9 @@ pub async fn saldo_awal(
     Json(req): Json<SaldoAwalRequest>,
 ) -> AppResult<Response> {
     auth::butuh_peran(&pengguna, PENGURUS)?;
-
-    let jumlah = domain::desimal_dari_f64(
-        req.jumlah_kg,
-        "jumlah_kg",
-        "Jumlah stok harus berupa angka.",
-    )?;
-    if jumlah < Decimal::ZERO {
-        return Err(AppError::validasi_field(
-            "Data yang dikirim tidak valid.",
-            "jumlah_kg",
-            "Jumlah stok tidak boleh negatif.",
-        ));
-    }
-    let catatan = teks_bersih(req.catatan);
-
-    let mut tx = state.pool.begin().await?;
-    crate::repo::kunci_stok(&mut *tx).await?;
-    let saldo = crate::repo::insert_ledger(
-        &mut tx,
-        req.tanggal,
-        "saldo_awal",
-        Some("saldo_awal"),
-        None,
-        jumlah,
-        catatan.as_deref(),
-        pengguna.id,
-    )
-    .await?;
-    crate::repo::insert_audit(
-        &mut tx,
-        Some(pengguna.id),
-        "create",
-        "saldo_awal",
-        None,
-        None,
-        Some(serde_json::json!({
-            "tanggal": req.tanggal.to_string(),
-            "jumlah_kg": req.jumlah_kg,
-            "catatan": catatan
-        })),
-        ip.0.as_deref(),
-    )
-    .await?;
-    tx.commit().await?;
-
+    let saldo =
+        crate::service::persediaan::saldo_awal(&state.pool, &req, pengguna.id, ip.0.as_deref())
+            .await?;
     Ok(dibuat(serde_json::json!({
         "tanggal": req.tanggal.to_string(),
         "jumlah_kg": req.jumlah_kg,
@@ -90,6 +83,18 @@ pub async fn saldo_awal(
 }
 
 /// POST /persediaan/rekonsiliasi — usulan koreksi stok (BR-08, BR-13, BR-14).
+#[utoipa::path(
+    post,
+    path = "/api/v1/persediaan/rekonsiliasi",
+    tag = "Persediaan",
+    description = "Usulkan koreksi stok hasil hitungan fisik.",
+    responses(
+        (status = 201, description = "Usulan koreksi dibuat", body = AmplopData<Koreksi>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+        (status = 403, description = "Peran pengguna tidak berwenang"),
+        (status = 422, description = "Data permintaan tidak valid"),
+    )
+)]
 pub async fn rekonsiliasi(
     ip: AlamatIp,
     State(state): State<AppState>,
@@ -97,59 +102,23 @@ pub async fn rekonsiliasi(
     Json(req): Json<RekonsiliasiRequest>,
 ) -> AppResult<Response> {
     auth::butuh_peran(&pengguna, PETUGAS)?;
-
-    let stok_fisik = domain::desimal_dari_f64(
-        req.stok_fisik_kg,
-        "stok_fisik_kg",
-        "Stok fisik harus berupa angka.",
-    )?;
-    if stok_fisik < Decimal::ZERO {
-        return Err(AppError::validasi_field(
-            "Data yang dikirim tidak valid.",
-            "stok_fisik_kg",
-            "Stok fisik tidak boleh negatif.",
-        ));
-    }
-    domain::validasi_alasan(&req.alasan)?;
-
-    let mut tx = state.pool.begin().await?;
-    crate::repo::kunci_stok(&mut *tx).await?;
-    let saldo_sistem = crate::repo::saldo_stok(&mut *tx).await?;
-    let id = crate::repo::insert_koreksi(
-        &mut tx,
-        req.tanggal,
-        stok_fisik,
-        saldo_sistem,
-        req.alasan.trim(),
-        pengguna.id,
-    )
-    .await?;
-    crate::repo::insert_audit(
-        &mut tx,
-        Some(pengguna.id),
-        "create",
-        "koreksi",
-        Some(id),
-        None,
-        Some(serde_json::json!({
-            "tanggal": req.tanggal.to_string(),
-            "stok_fisik_kg": req.stok_fisik_kg,
-            "saldo_sistem_kg": crate::repo::n(saldo_sistem),
-            "alasan": req.alasan.trim()
-        })),
-        ip.0.as_deref(),
-    )
-    .await?;
-    tx.commit().await?;
-
-    let koreksi = crate::repo::koreksi_by_id(&state.pool, id)
-        .await?
-        .ok_or_else(|| AppError::internal("Data koreksi gagal dimuat setelah disimpan."))?;
-
+    let koreksi =
+        crate::service::persediaan::rekonsiliasi(&state.pool, &req, pengguna.id, ip.0.as_deref())
+            .await?;
     Ok(dibuat(koreksi))
 }
 
 /// GET /persediaan/koreksi
+#[utoipa::path(
+    get,
+    path = "/api/v1/persediaan/koreksi",
+    tag = "Persediaan",
+    description = "Daftar usulan koreksi stok beserta status persetujuannya.",
+    responses(
+        (status = 200, description = "Daftar koreksi", body = AmplopData<Vec<Koreksi>>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn list_koreksi(
     State(state): State<AppState>,
     _pengguna: PenggunaAktif,
@@ -159,6 +128,18 @@ pub async fn list_koreksi(
 }
 
 /// POST /persediaan/koreksi/{id}/setujui — BR-09, BR-14.
+#[utoipa::path(
+    post,
+    path = "/api/v1/persediaan/koreksi/{id}/setujui",
+    tag = "Persediaan",
+    description = "Setujui usulan koreksi; saldo stok disesuaikan.",
+    responses(
+        (status = 200, description = "Koreksi disetujui", body = AmplopData<Koreksi>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+        (status = 403, description = "Peran pengguna tidak berwenang"),
+        (status = 404, description = "Usulan koreksi tidak ditemukan"),
+    )
+)]
 pub async fn setujui(
     ip: AlamatIp,
     State(state): State<AppState>,
@@ -166,60 +147,25 @@ pub async fn setujui(
     Path(id): Path<i64>,
 ) -> AppResult<Response> {
     auth::butuh_peran(&pengguna, PENGURUS)?;
-
-    let koreksi = crate::repo::koreksi_by_id(&state.pool, id)
-        .await?
-        .ok_or_else(|| AppError::tidak_ditemukan("Usulan koreksi tidak ditemukan."))?;
-
-    if koreksi.status != "usulan" {
-        return Err(AppError::konflik(format!(
-            "Usulan koreksi sudah berstatus `{}`.",
-            koreksi.status
-        )));
-    }
-
-    let mut tx = state.pool.begin().await?;
-    crate::repo::kunci_stok(&mut *tx).await?;
-
-    let saldo_sekarang = crate::repo::saldo_stok(&mut *tx).await?;
-    let stok_fisik = Decimal::try_from(koreksi.stok_fisik_kg).unwrap_or(Decimal::ZERO);
-    let delta = domain::selisih_stok(stok_fisik, saldo_sekarang);
-
-    crate::repo::insert_ledger(
-        &mut tx,
-        koreksi.tanggal,
-        "koreksi",
-        Some("koreksi"),
-        Some(id),
-        delta,
-        Some(&koreksi.alasan),
-        pengguna.id,
-    )
-    .await?;
-
-    crate::repo::setujui_koreksi(&mut tx, id, pengguna.id).await?;
-
-    crate::repo::insert_audit(
-        &mut tx,
-        Some(pengguna.id),
-        "approve",
-        "koreksi",
-        Some(id),
-        Some(serde_json::json!({ "status": koreksi.status })),
-        Some(serde_json::json!({ "status": "diterima", "delta_kg": crate::repo::n(delta) })),
-        ip.0.as_deref(),
-    )
-    .await?;
-
-    tx.commit().await?;
-
-    let hasil = crate::repo::koreksi_by_id(&state.pool, id)
-        .await?
-        .ok_or_else(|| AppError::internal("Data koreksi gagal dimuat setelah disetujui."))?;
-    Ok(ok(hasil))
+    let koreksi =
+        crate::service::persediaan::setujui(&state.pool, id, pengguna.id, ip.0.as_deref()).await?;
+    Ok(ok(koreksi))
 }
 
 /// POST /persediaan/koreksi/{id}/tolak
+#[utoipa::path(
+    post,
+    path = "/api/v1/persediaan/koreksi/{id}/tolak",
+    tag = "Persediaan",
+    description = "Tolak usulan koreksi dengan alasan.",
+    responses(
+        (status = 200, description = "Koreksi ditolak", body = AmplopData<Koreksi>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+        (status = 403, description = "Peran pengguna tidak berwenang"),
+        (status = 404, description = "Usulan koreksi tidak ditemukan"),
+        (status = 422, description = "Alasan penolakan wajib diisi"),
+    )
+)]
 pub async fn tolak(
     ip: AlamatIp,
     State(state): State<AppState>,
@@ -228,51 +174,29 @@ pub async fn tolak(
     Json(req): Json<TolakKoreksiRequest>,
 ) -> AppResult<Response> {
     auth::butuh_peran(&pengguna, PENGURUS)?;
-
-    if req.alasan_penolakan.trim().chars().count() < 5 {
-        return Err(AppError::validasi_field(
-            "Data yang dikirim tidak valid.",
-            "alasan_penolakan",
-            "Alasan penolakan wajib diisi minimal 5 karakter.",
-        ));
-    }
-
-    let koreksi = crate::repo::koreksi_by_id(&state.pool, id)
-        .await?
-        .ok_or_else(|| AppError::tidak_ditemukan("Usulan koreksi tidak ditemukan."))?;
-
-    if koreksi.status != "usulan" {
-        return Err(AppError::konflik(format!(
-            "Usulan koreksi sudah berstatus `{}`.",
-            koreksi.status
-        )));
-    }
-
-    let mut tx = state.pool.begin().await?;
-    crate::repo::tolak_koreksi(&mut tx, id, req.alasan_penolakan.trim()).await?;
-    crate::repo::insert_audit(
-        &mut tx,
-        Some(pengguna.id),
-        "reject",
-        "koreksi",
-        Some(id),
-        Some(serde_json::json!({ "status": koreksi.status })),
-        Some(serde_json::json!({
-            "status": "ditolak",
-            "alasan_penolakan": req.alasan_penolakan.trim()
-        })),
+    let koreksi = crate::service::persediaan::tolak(
+        &state.pool,
+        id,
+        &req.alasan_penolakan,
+        pengguna.id,
         ip.0.as_deref(),
     )
     .await?;
-    tx.commit().await?;
-
-    let hasil = crate::repo::koreksi_by_id(&state.pool, id)
-        .await?
-        .ok_or_else(|| AppError::internal("Data koreksi gagal dimuat setelah ditolak."))?;
-    Ok(ok(hasil))
+    Ok(ok(koreksi))
 }
 
 /// GET /persediaan/ringkasan
+#[utoipa::path(
+    get,
+    path = "/api/v1/persediaan/ringkasan",
+    tag = "Persediaan",
+    description = "Rekap mutasi stok per bulan dalam rentang tanggal.",
+    params(RentangQuery),
+    responses(
+        (status = 200, description = "Rekap persediaan", body = AmplopData<RingkasanPersediaan>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn ringkasan(
     State(state): State<AppState>,
     _pengguna: PenggunaAktif,

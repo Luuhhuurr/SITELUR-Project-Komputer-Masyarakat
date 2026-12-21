@@ -1,14 +1,25 @@
+use crate::openapi::AmplopData;
 use axum::extract::{Query, State};
 use axum::response::Response;
 
 use crate::auth::Pengguna as PenggunaAktif;
-use crate::dto::GrafikQuery;
+use crate::dto::{GrafikQuery, RingkasanDashboard, TitikProduksiGrafik};
 use crate::error::AppResult;
 use crate::state::AppState;
 
 use super::ok;
 
 /// GET /dashboard/ringkasan
+#[utoipa::path(
+    get,
+    path = "/api/v1/dashboard/ringkasan",
+    tag = "Dashboard",
+    description = "Ringkasan operasional untuk halaman dashboard.",
+    responses(
+        (status = 200, description = "Ringkasan dashboard", body = AmplopData<RingkasanDashboard>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn ringkasan(
     State(state): State<AppState>,
     _pengguna: PenggunaAktif,
@@ -18,6 +29,17 @@ pub async fn ringkasan(
 }
 
 /// GET /dashboard/produksi-grafik
+#[utoipa::path(
+    get,
+    path = "/api/v1/dashboard/produksi-grafik",
+    tag = "Dashboard",
+    description = "Titik data produksi harian untuk grafik dashboard.",
+    params(GrafikQuery),
+    responses(
+        (status = 200, description = "Titik grafik produksi", body = AmplopData<Vec<TitikProduksiGrafik>>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn grafik_produksi(
     State(state): State<AppState>,
     _pengguna: PenggunaAktif,

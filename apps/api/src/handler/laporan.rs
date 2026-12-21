@@ -1,9 +1,13 @@
+use crate::openapi::AmplopData;
 use axum::extract::{Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 
 use crate::auth::Pengguna as PenggunaAktif;
-use crate::dto::{EksporQuery, RentangQuery};
+use crate::dto::{
+    EksporQuery, LaporanKelengkapan, LaporanPenjualan, LaporanProduksi, RentangQuery,
+    RingkasanPersediaan,
+};
 use crate::error::AppResult;
 use crate::state::AppState;
 
@@ -19,6 +23,17 @@ fn rentang(query: &RentangQuery) -> (chrono::NaiveDate, chrono::NaiveDate) {
 }
 
 /// GET /laporan/produksi
+#[utoipa::path(
+    get,
+    path = "/api/v1/laporan/produksi",
+    tag = "Laporan",
+    description = "Laporan rekap produksi telur beserta produktivitas.",
+    params(RentangQuery),
+    responses(
+        (status = 200, description = "Laporan produksi", body = AmplopData<LaporanProduksi>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn produksi(
     State(state): State<AppState>,
     _pengguna: PenggunaAktif,
@@ -30,6 +45,17 @@ pub async fn produksi(
 }
 
 /// GET /laporan/persediaan
+#[utoipa::path(
+    get,
+    path = "/api/v1/laporan/persediaan",
+    tag = "Laporan",
+    description = "Laporan rekap mutasi dan saldo persediaan.",
+    params(RentangQuery),
+    responses(
+        (status = 200, description = "Laporan persediaan", body = AmplopData<RingkasanPersediaan>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn persediaan(
     State(state): State<AppState>,
     _pengguna: PenggunaAktif,
@@ -41,6 +67,17 @@ pub async fn persediaan(
 }
 
 /// GET /laporan/penjualan
+#[utoipa::path(
+    get,
+    path = "/api/v1/laporan/penjualan",
+    tag = "Laporan",
+    description = "Laporan rekap omzet penjualan.",
+    params(RentangQuery),
+    responses(
+        (status = 200, description = "Laporan penjualan", body = AmplopData<LaporanPenjualan>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn penjualan(
     State(state): State<AppState>,
     _pengguna: PenggunaAktif,
@@ -52,6 +89,17 @@ pub async fn penjualan(
 }
 
 /// GET /laporan/kelengkapan
+#[utoipa::path(
+    get,
+    path = "/api/v1/laporan/kelengkapan",
+    tag = "Laporan",
+    description = "Kelengkapan pencatatan harian dalam rentang tanggal.",
+    params(RentangQuery),
+    responses(
+        (status = 200, description = "Laporan kelengkapan", body = AmplopData<LaporanKelengkapan>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn kelengkapan(
     State(state): State<AppState>,
     _pengguna: PenggunaAktif,
@@ -63,6 +111,18 @@ pub async fn kelengkapan(
 }
 
 /// GET /laporan/export — unduh CSV.
+#[utoipa::path(
+    get,
+    path = "/api/v1/laporan/export",
+    tag = "Laporan",
+    description = "Unduh data terpilih dalam format CSV.",
+    params(EksporQuery),
+    responses(
+        (status = 200, description = "Berkas CSV", content_type = "text/csv"),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+        (status = 422, description = "Jenis laporan tidak dikenal"),
+    )
+)]
 pub async fn export(
     State(state): State<AppState>,
     _pengguna: PenggunaAktif,

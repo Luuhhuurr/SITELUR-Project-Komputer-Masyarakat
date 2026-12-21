@@ -1,5 +1,6 @@
 //! Lapisan HTTP (Axum handlers).
 
+pub mod analitik;
 pub mod audit;
 pub mod auth;
 pub mod dashboard;
@@ -63,19 +64,6 @@ pub(crate) fn alamat_ip(headers: &HeaderMap) -> Option<String> {
                 .map(|v| v.trim().to_string())
         })
         .filter(|v| !v.is_empty())
-}
-
-/// Ringkas teks bebas (maks 500 karakter) dan kembalikan `None` bila kosong.
-pub(crate) fn teks_bersih(nilai: Option<String>) -> Option<String> {
-    nilai
-        .map(|v| v.trim().to_string())
-        .filter(|v| !v.is_empty())
-        .map(|v| v.chars().take(500).collect())
-}
-
-/// Versi ringkas untuk nilai `&str`.
-pub(crate) fn bersih(nilai: &str) -> Option<String> {
-    teks_bersih(Some(nilai.to_string()))
 }
 
 /// Extractor alamat IP klien (dari header proxy) untuk jejak audit.

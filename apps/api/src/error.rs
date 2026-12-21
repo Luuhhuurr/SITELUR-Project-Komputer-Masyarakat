@@ -87,6 +87,24 @@ impl AppError {
             detail: None,
         }
     }
+
+    pub fn terlalu_banyak_permintaan(pesan: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::TOO_MANY_REQUESTS,
+            kode: "TERLALU_BANYAK_PERMINTAAN",
+            pesan: pesan.into(),
+            detail: None,
+        }
+    }
+
+    pub fn layanan_tidak_tersedia(pesan: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::SERVICE_UNAVAILABLE,
+            kode: "LAYANAN_TIDAK_TERSEDIA",
+            pesan: pesan.into(),
+            detail: None,
+        }
+    }
 }
 
 impl Display for AppError {
@@ -124,12 +142,31 @@ impl From<sqlx::Error> for AppError {
     fn from(err: sqlx::Error) -> Self {
         match &err {
             sqlx::Error::RowNotFound => Self::tidak_ditemukan("Data yang diminta tidak ditemukan."),
-            sqlx::Error::Database(db) if db.code().as_deref() == Some("23505") => {
-                Self::konflik("Data dengan nilai unik tersebut sudah ada.")
-            }
-            sqlx::Error::Database(db) if db.code().as_deref() == Some("23503") => {
-                Self::konflik("Data masih terkait dengan data lain.")
-            }
+            sqlx::Error::Database(db) => match db.code().as_deref() {
+                // unique_violation
+                Some("23505") => Self::konflik("Data dengan nilai unik tersebut sudah ada."),
+                // foreign_key_violation
+                Some("23503") => Self::konflik("Data masih terkait dengan data lain."),
+                // check_violation — aturantegrup database
+                Some("23514") => Self::validasi(
+                    "Nilai yang dikirim tidak memenuhi aturan data.",
+                    BTreeMap::new(),
+                ),
+                // invalid_text_representation — mis. format tanggal atau enum salah
+                Some("22P02") => Self::validasi(
+                    "Format salah satu atau beberapa nilai yang dikirim tidak dikenali.",
+                    BTreeMap::new(),
+                ),
+                // not_null_violation
+                Some("23502") => {
+                    Self::validasi("Ada kolom wajib yang belum diisi.", BTreeMap::new())
+                }
+                // serialization_failure / deadlock_detected — transient, aman dicoba ulang
+                Some("40001") | Some("40P01") => Self::layanan_tidak_tersedia(
+                    "Konflik transaksi sementara. Silakan ulangi permintaan Anda.",
+                ),
+                _ => Self::internal(err),
+            },
             _ => Self::internal(err),
         }
     }

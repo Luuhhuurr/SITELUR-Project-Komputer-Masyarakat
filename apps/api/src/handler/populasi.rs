@@ -1,22 +1,45 @@
+use crate::openapi::AmplopData;
 use axum::extract::State;
 use axum::response::Response;
 use axum::Json;
 
 use crate::auth::{self, Pengguna as PenggunaAktif, Peran};
 use crate::domain;
-use crate::dto::CatatPopulasiRequest;
+use crate::dto::{CatatPopulasiRequest, Populasi};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
-use super::{dibuat, ok, teks_bersih, AlamatIp};
+use super::{dibuat, ok, AlamatIp};
 
 /// GET /populasi
+#[utoipa::path(
+    get,
+    path = "/api/v1/populasi",
+    tag = "Populasi",
+    description = "Daftar catatan populasi ayam.",
+    responses(
+        (status = 200, description = "Daftar populasi", body = AmplopData<Vec<Populasi>>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+    )
+)]
 pub async fn list(State(state): State<AppState>, _pengguna: PenggunaAktif) -> AppResult<Response> {
     let data = crate::repo::daftar_populasi(&state.pool).await?;
     Ok(ok(data))
 }
 
 /// POST /populasi
+#[utoipa::path(
+    post,
+    path = "/api/v1/populasi",
+    tag = "Populasi",
+    description = "Catat populasi ayam pada tanggal tertentu.",
+    responses(
+        (status = 201, description = "Populasi tercatat", body = AmplopData<Populasi>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+        (status = 403, description = "Peran pengguna tidak berwenang"),
+        (status = 422, description = "Data permintaan tidak valid"),
+    )
+)]
 pub async fn buat(
     ip: AlamatIp,
     State(state): State<AppState>,
@@ -26,7 +49,7 @@ pub async fn buat(
     auth::butuh_peran(&pengguna, &[Peran::Petugas, Peran::Pengurus, Peran::Admin])?;
     domain::validasi_populasi(req.jumlah_ayam)?;
 
-    let catatan = teks_bersih(req.catatan);
+    let catatan = crate::util::teks_bersih(req.catatan);
     let mut tx = state.pool.begin().await?;
     let id = crate::repo::insert_populasi(
         &mut tx,

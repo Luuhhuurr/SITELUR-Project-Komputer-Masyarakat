@@ -5,9 +5,13 @@ use axum::routing::{delete, get, patch, post, put};
 use axum::Router;
 use tower_http::compression::CompressionLayer;
 use tower_http::cors::CorsLayer;
+use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::trace::TraceLayer;
 
+use utoipa::OpenApi;
+
 use crate::handler;
+use crate::openapi::ApiDoc;
 use crate::state::AppState;
 
 /// Susun seluruh rute aplikasi.
@@ -87,6 +91,8 @@ pub fn router(state: AppState) -> Router {
         .route("/laporan/penjualan", get(handler::laporan::penjualan))
         .route("/laporan/kelengkapan", get(handler::laporan::kelengkapan))
         .route("/laporan/export", get(handler::laporan::export))
+        // --- Analitik ---
+        .route("/analitik/insight", get(handler::analitik::insight))
         // --- Audit & referensi ---
         .route("/audit", get(handler::audit::list))
         .route(
@@ -116,10 +122,19 @@ pub fn router(state: AppState) -> Router {
 
     Router::new()
         .route("/health", get(handler::health::health))
+        .route("/ready", get(handler::health::siap))
         .nest("/api/v1", api)
+        // Dokumentasi OpenAPI: JSON untuk perkakas, Swagger UI untuk manusia.
+        .merge(
+            utoipa_swagger_ui::SwaggerUi::new("/docs")
+                .url("/api/v1/openapi.json", ApiDoc::openapi()),
+        )
         .layer(cors)
         .layer(CompressionLayer::new())
         .layer(TraceLayer::new_for_http())
+        // Request ID: dipakai klien bila ada, atau dibuat otomatis bila tidak.
+        .layer(PropagateRequestIdLayer::x_request_id())
+        .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
         .with_state(state)
 }
 

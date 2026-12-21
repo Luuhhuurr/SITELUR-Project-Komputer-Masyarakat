@@ -1,21 +1,36 @@
-use axum::extract::{Path, State};
+use crate::openapi::{AmplopDaftar, AmplopData};
+use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use axum::Json;
 
 use crate::auth::{self, Pengguna as PenggunaAktif, Peran};
-use crate::dto::{BuatPenggunaRequest, Pengguna, ResetSandiRequest, UbahPenggunaRequest};
+use crate::dto::{
+    BuatPenggunaRequest, HalamanQuery, Pengguna, Pesan, ResetSandiRequest, UbahPenggunaRequest,
+};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
-use super::{daftar, dibuat, ok, teks_bersih, AlamatIp};
+use super::{daftar, dibuat, ok, AlamatIp};
 
 const YANG_BISA: &[Peran] = &[Peran::Pengurus, Peran::Admin];
 
 /// GET /pengguna
+#[utoipa::path(
+    get,
+    path = "/api/v1/pengguna",
+    tag = "Pengguna",
+    description = "Daftar pengguna dengan paginasi.",
+    params(HalamanQuery),
+    responses(
+        (status = 200, description = "Daftar pengguna", body = AmplopDaftar<Pengguna>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+        (status = 403, description = "Peran pengguna tidak berwenang"),
+    )
+)]
 pub async fn list(
     State(state): State<AppState>,
     pengguna: PenggunaAktif,
-    axum::extract::Query(query): axum::extract::Query<crate::dto::HalamanQuery>,
+    Query(query): Query<HalamanQuery>,
 ) -> AppResult<Response> {
     auth::butuh_peran(&pengguna, YANG_BISA)?;
     let (halaman, per_halaman) = query.ambil();
@@ -24,6 +39,19 @@ pub async fn list(
 }
 
 /// POST /pengguna
+#[utoipa::path(
+    post,
+    path = "/api/v1/pengguna",
+    tag = "Pengguna",
+    description = "Buat pengguna baru.",
+    responses(
+        (status = 201, description = "Pengguna dibuat", body = AmplopData<Pengguna>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+        (status = 403, description = "Peran pengguna tidak berwenang"),
+        (status = 409, description = "Username sudah dipakai"),
+        (status = 422, description = "Data permintaan tidak valid"),
+    )
+)]
 pub async fn buat(
     ip: AlamatIp,
     State(state): State<AppState>,
@@ -51,7 +79,7 @@ pub async fn buat(
         ));
     }
 
-    let nama = teks_bersih(Some(req.nama_pengguna.clone())).ok_or_else(|| {
+    let nama = crate::util::teks_bersih(Some(req.nama_pengguna.clone())).ok_or_else(|| {
         AppError::validasi_field(
             "Data yang dikirim tidak valid.",
             "nama_pengguna",
@@ -122,6 +150,19 @@ pub async fn buat(
 }
 
 /// PATCH /pengguna/{id}
+#[utoipa::path(
+    patch,
+    path = "/api/v1/pengguna/{id}",
+    tag = "Pengguna",
+    description = "Ubah nama pengguna, peran, atau status aktif.",
+    responses(
+        (status = 200, description = "Pengguna diperbarui", body = AmplopData<Pengguna>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+        (status = 403, description = "Peran pengguna tidak berwenang"),
+        (status = 404, description = "Pengguna tidak ditemukan"),
+        (status = 422, description = "Data permintaan tidak valid"),
+    )
+)]
 pub async fn ubah(
     ip: AlamatIp,
     State(state): State<AppState>,
@@ -137,7 +178,7 @@ pub async fn ubah(
 
     let nama = match req.nama_pengguna.as_deref() {
         Some(n) => {
-            let n = teks_bersih(Some(n.to_string())).ok_or_else(|| {
+            let n = crate::util::teks_bersih(Some(n.to_string())).ok_or_else(|| {
                 AppError::validasi_field(
                     "Data yang dikirim tidak valid.",
                     "nama_pengguna",
@@ -207,6 +248,19 @@ pub async fn ubah(
 }
 
 /// POST /pengguna/{id}/reset-password
+#[utoipa::path(
+    post,
+    path = "/api/v1/pengguna/{id}/reset-password",
+    tag = "Pengguna",
+    description = "Atur ulang kata sandi pengguna lain.",
+    responses(
+        (status = 200, description = "Kata sandi diatur ulang", body = AmplopData<Pesan>),
+        (status = 401, description = "Token tidak valid atau kedaluwarsa"),
+        (status = 403, description = "Peran pengguna tidak berwenang"),
+        (status = 404, description = "Pengguna tidak ditemukan"),
+        (status = 422, description = "Kata sandi baru tidak valid"),
+    )
+)]
 pub async fn reset_sandi(
     ip: AlamatIp,
     State(state): State<AppState>,
