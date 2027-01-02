@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from '@/context/AuthContext'
+import { TemaProvider } from '@/context/TemaContext'
 import { ToastProvider } from '@/hooks/useToast'
 import App from '@/App'
 import '@/index.css'
@@ -26,11 +27,13 @@ createRoot(akar).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AuthProvider>
-          <ToastProvider>
-            <App />
-          </ToastProvider>
-        </AuthProvider>
+        <TemaProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </AuthProvider>
+        </TemaProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

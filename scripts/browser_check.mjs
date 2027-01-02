@@ -3,8 +3,9 @@
 //   node scripts/browser_check.mjs [BASE_URL] [OUT_DIR]
 //
 // Menjalankan Microsoft Edge dalam mode headless, memverifikasi alur utama
-// (masuk -> dashboard -> produksi -> persediaan -> penjualan -> laporan),
-// lalu menyimpan tangkapan layar ke folder keluaran.
+// (masuk -> dashboard -> produksi -> persediaan -> penjualan -> laporan ->
+// analitik), lalu menyimpan tangkapan layar (termasuk halaman masuk dan tema
+// gelap) ke folder keluaran.
 //
 // Skrip ini memakai API bawaan Node (`fetch`, `WebSocket`) dan protokol
 // Chrome DevTools Protocol, sehingga tidak memerlukan paket tambahan.
@@ -185,6 +186,10 @@ async function main() {
       galat.push(`Formulir masuk tidak tampil. ${debug}`)
     }
     await tunggu(800)
+    await mkdir(OUT_DIR, { recursive: true })
+    const tangkapanMasuk = await sesi.kirim('Page.captureScreenshot', { format: 'png' })
+    await writeFile(join(OUT_DIR, 'gambar-3-masuk.png'), Buffer.from(tangkapanMasuk.data, 'base64'))
+    catatan.push('Tangkapan layar Masuk -> gambar-3-masuk.png')
 
     // --- Masuk ---
     // Teks diketik lewat domain `Input` CDP agar React menerima event input
@@ -220,7 +225,27 @@ async function main() {
     const isiLogin = await sesi.nilai('document.body.innerText.slice(0, 600)')
     catatan.push(`Halaman setelah masuk: ${isiLogin.replace(/\n+/g, ' | ')}`)
 
-    await mkdir(OUT_DIR, { recursive: true })
+    // Tangkapan tema gelap pada dashboard, lalu kembalikan ke tema terang.
+    const gantiTema = await sesi.nilai(`
+      (function () {
+        const tombol = document.querySelector('button[aria-label="Aktifkan tema gelap"]')
+        if (!tombol) return 'tombol tidak ditemukan'
+        tombol.click()
+        return 'ok'
+      })()
+    `)
+    catatan.push(`Ganti ke tema gelap: ${gantiTema}`)
+    await tunggu(900)
+    const tangkapanGelap = await sesi.kirim('Page.captureScreenshot', { format: 'png' })
+    await writeFile(join(OUT_DIR, 'gambar-10-tema-gelap.png'), Buffer.from(tangkapanGelap.data, 'base64'))
+    catatan.push('Tangkapan layar Tema gelap -> gambar-10-tema-gelap.png')
+    await sesi.nilai(`
+      (function () {
+        document.querySelector('button[aria-label="Aktifkan tema terang"]')?.click()
+        return true
+      })()
+    `)
+    await tunggu(700)
 
     const halaman = [
       { jalur: '/', berkas: 'gambar-4-dashboard.png', deskripsi: 'Dashboard', gulir: 'Grafik produksi' },

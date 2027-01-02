@@ -44,7 +44,7 @@ export function Alert({
     <div
       role={nada === 'bahaya' ? 'alert' : 'status'}
       className={cn(
-        'flex items-start gap-3 rounded-lg border px-4 py-3 text-sm',
+        'animasi-masuk flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-xs',
         gaya.wrapper,
         className,
       )}

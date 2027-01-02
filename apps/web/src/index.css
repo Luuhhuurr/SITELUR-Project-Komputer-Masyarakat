@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Warna brand: hijau emerald (peternakan/daun) sebagai warna utama. */
   --color-brand-50: #ecfdf5;
@@ -26,21 +26,113 @@
   --color-aksen-700: #b45309;
   --color-aksen-800: #92400e;
   --color-aksen-900: #78350f;
+
+  /* Permukaan hangat khas SITELUR. */
+  --color-kanvas: #f9f7f2;
+  --color-permukaan: #fffefb;
+  --color-garis: #e7e2d7;
 }
 
 @layer base {
+  :root {
+    --color-slate-50: #f9f7f2;
+    --color-slate-100: #f3efe6;
+    --color-slate-200: #e7e2d7;
+    --color-slate-300: #d5cec0;
+    --color-white: #fffefb;
+  }
+
+  /* Tema gelap: menimpa token warna netral sehingga seluruh halaman mengikuti. */
+  [data-tema="gelap"] {
+    color-scheme: dark;
+    --color-white: #141c19;
+    --color-slate-50: #0d1411;
+    --color-slate-100: #1a2520;
+    --color-slate-200: #273630;
+    --color-slate-300: #3a4d45;
+    --color-slate-400: #82978d;
+    --color-slate-500: #a2b5ab;
+    --color-slate-600: #c4d4ca;
+    --color-slate-700: #dae5dd;
+    --color-slate-800: #e8f0ea;
+    --color-slate-900: #f3f8f4;
+
+    --color-brand-50: #102b22;
+    --color-brand-100: #143a2d;
+    --color-brand-200: #1a523e;
+    --color-brand-300: #24765a;
+    --color-brand-400: #34d399;
+    --color-brand-500: #10b981;
+    --color-brand-600: #059669;
+    --color-brand-700: #10b981;
+    --color-brand-800: #0f766e;
+    --color-brand-900: #064e3b;
+
+    --color-aksen-50: #302412;
+    --color-aksen-100: #3d2e16;
+    --color-aksen-200: #5c451d;
+    --color-aksen-300: #846323;
+    --color-aksen-400: #fbbf24;
+    --color-aksen-500: #f59e0b;
+    --color-aksen-600: #d97706;
+    --color-aksen-700: #fcd34d;
+    --color-aksen-800: #fbbf24;
+    --color-aksen-900: #fde68a;
+
+    --color-emerald-50: #102b22;
+    --color-emerald-100: #143a2d;
+    --color-emerald-600: #34d399;
+    --color-emerald-700: #6ee7b7;
+    --color-emerald-800: #a7f3d0;
+    --color-emerald-900: #d1fae5;
+    --color-amber-50: #302412;
+    --color-amber-100: #3d2e16;
+    --color-amber-600: #fbbf24;
+    --color-amber-700: #fcd34d;
+    --color-amber-800: #fbbf24;
+    --color-amber-900: #fde68a;
+    --color-red-50: #36191b;
+    --color-red-100: #4b2225;
+    --color-red-600: #f87171;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+    --color-red-900: #fee2e2;
+    --color-sky-50: #122a35;
+    --color-sky-100: #173845;
+    --color-sky-600: #38bdf8;
+    --color-sky-700: #7dd3fc;
+    --color-sky-800: #bae6fd;
+    --color-sky-900: #e0f2fe;
+
+    --color-kanvas: #0d1411;
+    --color-permukaan: #141c19;
+    --color-garis: #273630;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-slate-50 text-slate-900 antialiased;
     font-family: var(--font-sans);
+    background-image: radial-gradient(
+      70rem 40rem at 85% -10%,
+      color-mix(in oklab, var(--color-brand-300) 14%, transparent),
+      transparent 60%
+    );
+    background-attachment: fixed;
   }
 
   /* Fokus keyboard harus selalu terlihat dan konsisten. */
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+
+  ::selection {
+    background: var(--color-brand-200);
+    color: var(--color-brand-900);
   }
 
   /* Sembunyikan tombol spinner bawaan browser agar gaya input seragam. */
@@ -60,5 +152,119 @@
   .kartu-scroll {
     scrollbar-width: thin;
     scrollbar-color: var(--color-slate-300) transparent;
+  }
+
+  .kartu-scroll::-webkit-scrollbar {
+    height: 7px;
+    width: 7px;
+  }
+
+  .kartu-scroll::-webkit-scrollbar-thumb {
+    background: var(--color-slate-300);
+    border-radius: 9999px;
+  }
+
+  /* Teks/latar putih yang tetap terang pada permukaan brand, termasuk mode gelap. */
+  .teks-putih {
+    color: #ffffff;
+  }
+
+  /* Teks sekunder di atas pita hero brand, tetap terang pada kedua tema. */
+  .teks-putih-lembut {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  /* Teks pada permukaan brand muda: hijau tua di tema terang, hijau pucat di tema gelap. */
+  .teks-brandPermukaan {
+    color: var(--color-brand-900);
+  }
+
+  .teks-brandPermukaan-redup {
+    color: var(--color-brand-700);
+  }
+
+  [data-tema="gelap"] .teks-brandPermukaan {
+    color: #d1fae5;
+  }
+
+  [data-tema="gelap"] .teks-brandPermukaan-redup {
+    color: rgba(209, 250, 229, 0.82);
+  }
+
+  .permukaan-terang {
+    background-color: #fffefb;
+  }
+
+  .permukaan-kartu {
+    @apply rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-16px_rgba(6,78,59,0.18)];
+  }
+
+  .kartu-angkat {
+    @apply transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_12px_32px_-16px_rgba(6,78,59,0.28)];
+  }
+
+  .pita-hero {
+    background:
+      radial-gradient(circle at 88% 15%, rgba(251, 191, 36, 0.28), transparent 34%),
+      radial-gradient(circle at 12% 120%, rgba(52, 211, 153, 0.25), transparent 48%),
+      linear-gradient(125deg, #064e3b 0%, #047857 52%, #0f766e 100%);
+  }
+
+  .animasi-masuk {
+    animation: sitelur-masuk 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animasi-gelombang {
+    background: linear-gradient(
+      100deg,
+      var(--color-slate-100) 20%,
+      var(--color-slate-200) 50%,
+      var(--color-slate-100) 80%
+    );
+    background-size: 200% 100%;
+    animation: sitelur-gelombang 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes sitelur-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sitelur-gelombang {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .no-cetak {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
   }
 }

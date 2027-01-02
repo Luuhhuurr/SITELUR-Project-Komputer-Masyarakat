@@ -96,7 +96,7 @@ export function Modal({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto p-0 sm:items-center sm:p-4">
       <div
-        className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-slate-950/55 backdrop-blur-[3px]"
         onClick={onTutup}
         aria-hidden="true"
       />
@@ -107,7 +107,7 @@ export function Modal({
         aria-label={typeof judul === 'string' ? judul : 'Dialog'}
         tabIndex={-1}
         className={cn(
-          'relative z-10 w-full rounded-t-2xl bg-white shadow-xl outline-none sm:rounded-2xl',
+          'animasi-masuk relative z-10 w-full rounded-t-2xl bg-white shadow-2xl outline-none sm:rounded-2xl',
           gayaLebar[lebar],
           className,
         )}

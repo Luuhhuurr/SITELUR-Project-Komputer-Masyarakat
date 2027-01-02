@@ -76,7 +76,7 @@ function AksesDitolak() {
       <span className="flex size-14 items-center justify-center rounded-full bg-aksen-50 text-aksen-600 ring-1 ring-aksen-200">
         <ShieldAlert className="size-7" aria-hidden="true" />
       </span>
-      <h1 className="mt-4 text-lg font-semibold text-slate-900">Akses Ditolak</h1>
+      <h1 className="mt-4 text-xl font-bold tracking-tight text-slate-900">Akses Ditolak</h1>
       <p className="mt-1 max-w-md text-sm text-slate-500">
         Peran Anda tidak memiliki izin untuk membuka halaman ini. Hubungi administrator bila Anda
         merasa ini keliru.

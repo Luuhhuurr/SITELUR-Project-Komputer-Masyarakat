@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Egg, Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { Egg, Eye, EyeOff, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/Button'
@@ -21,6 +21,12 @@ const skemaLogin = z.object({
 
 type DataLogin = z.infer<typeof skemaLogin>
 
+const AKUN_DEMO = [
+  { username: 'pengurus', kata_sandi: 'pengurus123', label: 'Pengurus' },
+  { username: 'petugas', kata_sandi: 'petugas123', label: 'Petugas' },
+  { username: 'admin', kata_sandi: 'admin123', label: 'Admin' },
+] as const
+
 export function LoginPage() {
   const { masuk } = useAuth()
   const navigate = useNavigate()
@@ -34,6 +40,8 @@ export function LoginPage() {
 
   const {
     handleSubmit,
+    setValue,
+    clearErrors,
     formState: { isSubmitting },
   } = methods
 
@@ -49,50 +57,67 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
-      {/* Panel kiri: identitas layanan */}
-      <div className="flex flex-col justify-center bg-brand-800 px-6 py-12 text-white lg:w-1/2 lg:px-12">
-        <div className="mx-auto w-full max-w-md">
+      {/* Panel kiri: identitas layanan & ilustrasi Doory */}
+      <div className="pita-hero relative flex flex-col justify-center overflow-hidden px-6 py-10 teks-putih lg:w-1/2 lg:px-12">
+        <div className="relative z-10 mx-auto w-full max-w-md">
           <div className="flex items-center gap-3">
-            <span className="flex size-12 items-center justify-center rounded-xl bg-white/15">
-              <Egg className="size-6" aria-hidden="true" />
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-[#ffffff]/15 ring-1 ring-[#ffffff]/25">
+              <Egg className="size-6 teks-putih" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-xl font-semibold tracking-tight">SITELUR</p>
-              <p className="text-sm text-brand-100">
+              <p className="text-xl font-bold tracking-tight teks-putih">SITELUR</p>
+              <p className="teks-putih-lembut text-sm">
                 Sistem Informasi Pengelolaan Telur BUMDes Telgawah
               </p>
             </div>
           </div>
 
-          <h1 className="mt-10 text-2xl font-semibold leading-snug sm:text-3xl">
+          <img
+            src="/sitelur-hero-art.png"
+            alt="Ilustrasi telur di dalam sarang dengan daun hijau"
+            className="mx-auto mt-6 w-56 drop-shadow-2xl sm:w-64 lg:hidden"
+          />
+
+          <h1 className="mt-8 text-2xl font-bold leading-snug tracking-tight teks-putih sm:text-3xl">
             Kelola produksi telur, stok, dan penjualan dalam satu tempat.
           </h1>
-          <p className="mt-4 text-sm leading-relaxed text-brand-100">
+          <p className="teks-putih-lembut mt-3 text-sm leading-relaxed">
             Catat produksi harian, rekonsiliasi stok fisik dengan sistem, dan pantau omzet
             penjualan. Seluruh pencatatan tersimpan dalam jejak audit yang dapat ditelusuri.
           </p>
 
-          <ul className="mt-8 space-y-3 text-sm text-brand-50">
+          <ul className="teks-putih-lembut mt-7 space-y-3 text-sm">
             <li className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+              <ShieldCheck className="mt-0.5 size-5 shrink-0 text-aksen-300" aria-hidden="true" />
               Hak akses berbeda untuk petugas, pengurus, dan administrator.
             </li>
             <li className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+              <ShieldCheck className="mt-0.5 size-5 shrink-0 text-aksen-300" aria-hidden="true" />
               Koreksi stok memerlukan persetujuan pengurus sebelum berlaku.
             </li>
             <li className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+              <ShieldCheck className="mt-0.5 size-5 shrink-0 text-aksen-300" aria-hidden="true" />
               Rekap produksi, persediaan, dan omzet siap diekspor.
             </li>
           </ul>
         </div>
+
+        <img
+          src="/sitelur-hero-art.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-4 right-4 hidden w-[360px] opacity-95 drop-shadow-2xl lg:block"
+        />
       </div>
 
       {/* Panel kanan: formulir masuk */}
       <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
-        <div className="w-full max-w-sm">
-          <h2 className="text-xl font-semibold text-slate-900">Masuk ke aplikasi</h2>
+        <div className="animasi-masuk w-full max-w-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 ring-1 ring-brand-100">
+            <Sparkles className="size-3.5" aria-hidden="true" />
+            Akses pengurus BUMDes
+          </span>
+          <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">Masuk ke aplikasi</h2>
           <p className="mt-1 text-sm text-slate-500">
             Gunakan nama pengguna dan kata sandi yang diberikan administrator.
           </p>
@@ -144,7 +169,32 @@ export function LoginPage() {
             </form>
           </FormProvider>
 
-          <p className="mt-6 text-xs leading-relaxed text-slate-500">
+          {/* Pintasan akun demo untuk memudahkan uji coba */}
+          <div className="mt-6 rounded-xl border border-slate-200 bg-white/80 p-3.5 shadow-xs">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+              <UserRound className="size-3.5 text-brand-600" aria-hidden="true" />
+              Isi cepat akun demo
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {AKUN_DEMO.map((akun) => (
+                <button
+                  key={akun.username}
+                  type="button"
+                  onClick={() => {
+                    setValue('username', akun.username, { shouldValidate: true })
+                    setValue('kata_sandi', akun.kata_sandi, { shouldValidate: true })
+                    clearErrors()
+                    setGalatUmum(null)
+                  }}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
+                >
+                  {akun.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <p className="mt-5 text-xs leading-relaxed text-slate-500">
             Lupa kata sandi? Hubungi pengurus BUMDes untuk meminta kata sandi sementara. Aktifitas
             setiap perubahan tercatat pada jejak audit sistem.
           </p>

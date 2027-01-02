@@ -115,7 +115,7 @@ export function DataTable<T>({
       <div className="kartu-scroll w-full overflow-x-auto">
         <table className="w-full min-w-full border-collapse text-sm">
           <caption className="sr-only">{label}</caption>
-          <thead className="bg-slate-50">
+          <thead className="bg-slate-100/70">
             {tabel.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
@@ -146,7 +146,10 @@ export function DataTable<T>({
                               header.column.toggleSorting()
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded text-left hover:text-brand-800"
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded text-left transition-colors',
+                            urut ? 'text-brand-700' : 'hover:text-brand-800',
+                          )}
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                           <span aria-hidden="true" className="text-xs">
@@ -164,7 +167,7 @@ export function DataTable<T>({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {baris.map((barisItem) => (
-              <tr key={barisItem.id} className="bg-white transition-colors hover:bg-slate-50">
+              <tr key={barisItem.id} className="bg-white transition-colors hover:bg-brand-50/40">
                 {barisItem.getVisibleCells().map((cell) => (
                   <td key={cell.id} className="px-4 py-3 align-middle text-slate-700">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -11,11 +11,11 @@ export interface ProgressBarProps {
 }
 
 const gayaWarna: Record<NonNullable<ProgressBarProps['warna']>, string> = {
-  brand: 'bg-brand-600',
-  aksen: 'bg-aksen-500',
-  bahaya: 'bg-red-600',
-  sukses: 'bg-emerald-600',
-  peringatan: 'bg-amber-500',
+  brand: 'bg-gradient-to-r from-brand-700 to-brand-400',
+  aksen: 'bg-gradient-to-r from-aksen-600 to-aksen-300',
+  bahaya: 'bg-gradient-to-r from-red-600 to-red-400',
+  sukses: 'bg-gradient-to-r from-emerald-600 to-emerald-400',
+  peringatan: 'bg-gradient-to-r from-amber-600 to-amber-300',
 }
 
 /** Bar kemajuan sederhana untuk skor 0..100. */
@@ -34,10 +34,10 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className={cn('h-2 w-full overflow-hidden rounded-full bg-slate-200', className)}
+      className={cn('h-2.5 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-inset ring-slate-200/70', className)}
     >
       <div
-        className={cn('h-full rounded-full transition-[width]', gayaWarna[warna])}
+        className={cn('h-full rounded-full transition-[width] duration-700 ease-out', gayaWarna[warna])}
         style={{ width: `${persen}%` }}
       />
     </div>

@@ -74,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={item.id}
               role="status"
-              className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border px-4 py-3 shadow-lg ${kelas}`}
+              className={`animasi-masuk pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 shadow-xl ${kelas}`}
             >
               <Ikon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
               <p className="flex-1 text-sm">{item.pesan}</p>

@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import { formatAngka, formatKg, formatRupiah, formatTanggalPendek } from '@/lib/format'
 import type { OmzetHarian, RekapBulananPenjualan } from '@/types/api'
+import { TooltipGrafik } from './TooltipGrafik'
 
 export type SumberOmzet = 'harian' | 'bulanan'
 
@@ -55,46 +56,57 @@ export function OmzetChart({
       <div style={{ height: tinggi }} aria-hidden="true">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data as OmzetHarian[]} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+          <defs>
+            <linearGradient id="sitelur-grad-omzet" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#10b981" />
+              <stop offset="100%" stopColor="#065f46" />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-slate-200)" vertical={false} />
           <XAxis
             dataKey={sumber === 'harian' ? 'tanggal' : 'bulan'}
             tickFormatter={labelFormatter}
-            tick={{ fontSize: 12, fill: '#64748b' }}
+            tick={{ fontSize: 12, fill: 'var(--color-slate-500)' }}
             minTickGap={16}
-            stroke="#cbd5e1"
+            stroke="var(--color-slate-300)"
           />
           <YAxis
             yAxisId="omzet"
             tickFormatter={(nilai: number) => formatAngka(nilai)}
-            tick={{ fontSize: 12, fill: '#64748b' }}
-            stroke="#cbd5e1"
+            tick={{ fontSize: 12, fill: 'var(--color-slate-500)' }}
+            stroke="var(--color-slate-300)"
             width={72}
           />
           <YAxis
             yAxisId="kg"
             orientation="right"
             tickFormatter={(nilai: number) => formatAngka(nilai)}
-            tick={{ fontSize: 12, fill: '#64748b' }}
-            stroke="#cbd5e1"
+            tick={{ fontSize: 12, fill: 'var(--color-slate-500)' }}
+            stroke="var(--color-slate-300)"
             width={52}
           />
           <Tooltip
-            formatter={(nilai: number, nama: string) => {
-              if (nama === 'Omzet') return [formatRupiah(nilai), nama]
-              if (nama === 'Berat terjual') return [formatKg(nilai), nama]
-              return [formatAngka(nilai), nama]
-            }}
-            labelFormatter={(label: string) => `Periode: ${label}`}
-            contentStyle={{ borderRadius: '0.5rem', fontSize: '0.8125rem' }}
+            cursor={{ fill: 'var(--color-brand-100)', opacity: 0.45, radius: 6 }}
+            content={
+              <TooltipGrafik
+                labelFormatter={(label) => `Periode: ${label}`}
+                formatter={(nilai: number, nama: string) => {
+                  if (nama === 'Omzet') return [formatRupiah(nilai), nama]
+                  if (nama === 'Berat terjual') return [formatKg(nilai), nama]
+                  return [formatAngka(nilai), nama]
+                }}
+              />
+            }
           />
           <Legend wrapperStyle={{ fontSize: '0.8125rem' }} />
           <Bar
             yAxisId="omzet"
             dataKey="omzet"
             name="Omzet"
-            fill="#047857"
-            radius={[4, 4, 0, 0]}
+            fill="url(#sitelur-grad-omzet)"
+            radius={[6, 6, 0, 0]}
             maxBarSize={40}
+            animationDuration={650}
           />
           <Line
             yAxisId="kg"
@@ -102,8 +114,10 @@ export function OmzetChart({
             dataKey="kg"
             name="Berat terjual"
             stroke="#d97706"
-            strokeWidth={2}
+            strokeWidth={2.5}
             dot={false}
+            activeDot={{ r: 5, fill: '#f59e0b', stroke: '#ffffff', strokeWidth: 2 }}
+            animationDuration={650}
           />
         </BarChart>
       </ResponsiveContainer>

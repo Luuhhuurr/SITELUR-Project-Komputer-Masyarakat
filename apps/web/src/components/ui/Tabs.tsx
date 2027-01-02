@@ -47,7 +47,7 @@ export function Tabs({ items, aktif, onGanti, className, label = 'Navigasi tab' 
               tabIndex={terpilih ? 0 : -1}
               onClick={() => onGanti(item.id)}
               className={cn(
-                '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
+                '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-all duration-200',
                 terpilih
                   ? 'border-brand-600 text-brand-800'
                   : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700',

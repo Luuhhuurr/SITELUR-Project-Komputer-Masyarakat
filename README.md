@@ -32,6 +32,11 @@ pengujian otomatis, dan pipeline CI semuanya tersedia di repositori ini.
   dihitung sebagai fungsi murni yang deterministik — bukan model prediktif.
 - **Dokumentasi sebagai bagian dari produk.** OpenAPI 3.1 + Swagger UI untuk
   42 operasi HTTP, empat ADR, ERD, kontrak API terpusat, dan runbook operasional.
+- **Antarmuka hangat, berkarakter, dan interaktif.** Palet hijau emerald +
+  amber telur dengan kanvas hangat, ilustrasi sarang telur buatan Doory,
+  tema terang/gelap yang tersimpan, sidebar yang dapat diciutkan, pencarian
+  cepat `Ctrl+K`, serta filter rentang 7/30/90 hari yang menyinkronkan grafik
+  dan kelengkapan pencatatan.
 - **Kualitas terjaga otomatis.** 74 test otomatis, 12 skenario acceptance,
   verifikasi peramban headless, pemindaian CodeQL, dan laporan cakupan di CI.
 
@@ -39,10 +44,11 @@ pengujian otomatis, dan pipeline CI semuanya tersedia di repositori ini.
 |---|---|
 | **Backend** | Rust 1.89+ · Axum 0.8 · Tokio · SQLx 0.8 · PostgreSQL 16 |
 | **Frontend** | React 19 · TypeScript 5 (strict) · Vite 7 · Tailwind CSS v4 · TanStack Query/Table |
+| **Aset visual** | Ilustrasi vektor SITELUR dibuat di Doory → `apps/web/public/sitelur-hero-art.png` |
 | **Autentikasi** | Argon2id + JWT (HS256) · RBAC tiga peran |
 | **Dokumentasi API** | OpenAPI 3.1 · Swagger UI di `/docs` |
-| **Pengujian** | 47 test Rust · 27 test Vitest · 12 skenario acceptance · 6 halaman peramban |
-| **Skala kode** | ~6.600 baris Rust · ~6.900 baris TypeScript · ~150 baris SQL |
+| **Pengujian** | 47 test Rust · 27 test Vitest · 12 skenario acceptance · 8 tangkapan layar peramban |
+| **Skala kode** | ~6.600 baris Rust · ~7.200 baris TypeScript · ~150 baris SQL |
 
 ## Daftar isi
 
@@ -60,15 +66,20 @@ pengujian otomatis, dan pipeline CI semuanya tersedia di repositori ini.
 
 ## Tangkapan layar
 
-| Dashboard | Produksi | Persediaan |
+| Masuk | Dashboard | Tema gelap |
 |---|---|---|
-| ![Dashboard](docs/screenshots/gambar-4-dashboard.png) | ![Produksi](docs/screenshots/gambar-5-produksi.png) | ![Persediaan](docs/screenshots/gambar-6-persediaan.png) |
+| ![Masuk](docs/screenshots/gambar-3-masuk.png) | ![Dashboard](docs/screenshots/gambar-4-dashboard.png) | ![Tema gelap](docs/screenshots/gambar-10-tema-gelap.png) |
 
-| Penjualan | Laporan | Analitik |
+| Produksi | Persediaan | Penjualan |
 |---|---|---|
-| ![Penjualan](docs/screenshots/gambar-7-penjualan.png) | ![Laporan](docs/screenshots/gambar-8-laporan.png) | ![Analitik](docs/screenshots/gambar-9-analitik.png) |
+| ![Produksi](docs/screenshots/gambar-5-produksi.png) | ![Persediaan](docs/screenshots/gambar-6-persediaan.png) | ![Penjualan](docs/screenshots/gambar-7-penjualan.png) |
 
-*Tangkapan layar aktual dari aplikasi yang berjalan, dihasilkan otomatis oleh
+| Laporan | Analitik |
+|---|---|
+| ![Laporan](docs/screenshots/gambar-8-laporan.png) | ![Analitik](docs/screenshots/gambar-9-analitik.png) |
+
+*Tangkapan layar aktual dari aplikasi yang berjalan (tema hangat terang, gelap,
+dan seluruh halaman utama), dihasilkan otomatis oleh
 [`scripts/browser_check.mjs`](scripts/browser_check.mjs). Lihat
 [`docs/screenshots/README.md`](docs/screenshots/README.md).*
 
@@ -106,6 +117,22 @@ Seluruh perhitungan adalah fungsi murni tanpa I/O di
 dijelaskan kepada pengguna. Ini sengaja bukan machine learning, sesuai batasan
 lingkup di [PRD §4.3](docs/PRD.md).
 
+### Antarmuka
+
+- **Identitas visual** — kanvas hangat, aksen hijau daun dan amber telur,
+  ilustrasi telur & daun buatan Doory, serta tipografi Plus Jakarta Sans.
+- **Interaksi cepat** — `Ctrl+K` / `Cmd+K` membuka palette pencarian halaman
+  dengan navigasi keyboard, sidebar desktop dapat diciutkan, dan halaman masuk
+  menyediakan isi cepat akun demo.
+- **Tema terang & gelap** — pilihan tema tersimpan di `localStorage` dan
+  diterapkan melalui token CSS, termasuk kontras teks pada pita hero dan grafik.
+- **Dasbor informatif** — sapaan dan status operasional, kartu KPI dengan
+  indikator tren dan sparkline, rentang 7/30/90 hari yang menyinkronkan grafik
+  produksi, omzet, dan kelengkapan pencatatan, serta detail per hari saat
+  batang grafik produksi diklik.
+- **Grafik yang mudah dibaca** — tooltip bergaya kartu, gradien batang,
+  sorotan titik aktif, skeleton saat memuat, dan state kosong yang jelas.
+
 ### Kualitas teknis
 
 - **OpenAPI 3.1** — 42 operasi HTTP di bawah `/api/v1` (35 jalur unik)
@@ -119,7 +146,8 @@ lingkup di [PRD §4.3](docs/PRD.md).
   terstruktur, dan health check yang membedakan 200 (siap) dan 503 (database
   tidak terjangkau).
 - **Aksesibilitas** — label formulir, dialog dengan focus trap dan tombol
-  Escape, tab dengan `aria-labelledby`, serta ringkasan teks untuk grafik.
+  Escape, tab dengan `aria-labelledby`, ringkasan teks untuk grafik, indikator
+  fokus yang terlihat, serta dukungan `prefers-reduced-motion`.
 
 ---
 
@@ -296,7 +324,7 @@ python -I scripts/scan_teks.py .            # deteksi karakter asing di berkas t
 | Validasi service | 7 kasus penolakan sebelum menyentuh database | `apps/api/tests/validasi_service.rs` |
 | Komponen React | Button, Login, Analitik, dan utilitas format | `apps/web/src/**/*.test.tsx` |
 | Acceptance end-to-end | 12 skenario bisnis terhadap API sungguhan | `scripts/e2e_acceptance.py` |
-| Peramban | 6 halaman diverifikasi, tangkapan layar diambil | `scripts/browser_check.mjs` |
+| Peramban | 8 tangkapan layar diverifikasi (masuk, 6 halaman, tema gelap) | `scripts/browser_check.mjs` |
 
 CI menjalankan test backend dan frontend, skenario acceptance, build image
 Docker, penghitungan cakupan (`cargo-llvm-cov` dan `@vitest/coverage-v8`),
@@ -317,7 +345,7 @@ SITELUR/
 │       └── src/             # pages · components · context · hooks · lib
 ├── docs/
 │   ├── adr/                 # Empat Architecture Decision Record
-│   └── screenshots/         # Enam tangkapan layar aktual
+│   └── screenshots/         # Delapan tangkapan layar aktual
 ├── shared/                  # Kontrak API (sumber kebenaran bersama)
 ├── scripts/                 # start-lokal, browser_check, acceptance, scan_teks
 ├── deploy/                  # Caddyfile untuk reverse proxy HTTPS

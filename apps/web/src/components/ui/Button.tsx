@@ -5,15 +5,15 @@ export type VarianButton = 'utama' | 'sekunder' | 'outline' | 'halus' | 'bahaya'
 export type UkuranButton = 'sm' | 'md' | 'lg'
 
 const gayaDasar =
-  'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100'
 
 const gayaVarian: Record<VarianButton, string> = {
-  utama: 'bg-brand-700 text-white hover:bg-brand-800 focus-visible:outline-brand-700',
+  utama: 'bg-gradient-to-b from-brand-600 to-brand-700 teks-putih shadow-sm shadow-brand-800/20 hover:from-brand-700 hover:to-brand-800 hover:shadow-md focus-visible:outline-brand-700',
   sekunder: 'bg-brand-100 text-brand-900 hover:bg-brand-200 focus-visible:outline-brand-700',
   outline:
-    'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-slate-500',
+    'border border-slate-200 bg-white text-slate-700 shadow-xs hover:border-brand-200 hover:bg-brand-50/60 hover:text-brand-800 focus-visible:outline-slate-500',
   halus: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-slate-500',
-  bahaya: 'bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600',
+  bahaya: 'bg-red-600 teks-putih shadow-sm hover:bg-red-700 hover:shadow-md focus-visible:outline-red-600',
 }
 
 const gayaUkuran: Record<UkuranButton, string> = {
